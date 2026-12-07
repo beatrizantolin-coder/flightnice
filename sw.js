@@ -1,7 +1,5 @@
-const CACHE_NAME = 'flightnice-v1';
+const CACHE_NAME = 'flightnice-v2-cloud';
 const ASSETS = [
-  './',
-  './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

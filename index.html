@@ -15,6 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="Flight-Nice" />
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body {
@@ -81,8 +82,9 @@
         <div>
           <h1 class="text-base font-bold tracking-tight text-white leading-tight">Family Flight-Nice</h1>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
             <span>Sala: <strong id="headerRoomCode" class="text-sky-400 font-semibold">VUELO-2026</strong></span>
+            <span id="syncLabel" class="text-[10px] text-slate-500">(conectando...)</span>
           </div>
         </div>
       </div>
@@ -103,12 +105,11 @@
 
     <!-- TARJETA PRINCIPAL: ¿CÓMO ESTÁ AHORA? -->
     <section class="status-card rounded-3xl p-5 relative overflow-hidden">
-      <!-- Decoración sutil de fondo -->
       <svg class="absolute -right-6 -top-6 w-44 h-44 text-white/[0.04] pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
         <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
       </svg>
 
-      <!-- Fila superior: Título y Píldora de estado completo -->
+      <!-- Fila superior -->
       <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
         <div class="flex items-center gap-2">
           <span id="miniDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
@@ -121,14 +122,14 @@
         </div>
       </div>
 
-      <!-- Centro: Esfera luminosa + Estado + Próxima actividad -->
+      <!-- Centro -->
       <div class="relative z-10 mb-5">
         <div class="flex items-center gap-3.5 mb-2">
           <div id="mainOrb" class="w-8 h-8 rounded-full orb-green shrink-0"></div>
           <h2 id="mainStatusTitle" class="text-2xl font-extrabold text-white tracking-tight">En base / Disponible</h2>
         </div>
         <p id="mainStatusDetail" class="text-sm text-slate-300 leading-relaxed">
-          Libre ahora. Sin actividades activas en este momento.
+          Sincronizando estado...
         </p>
       </div>
 
@@ -155,9 +156,14 @@
     <section id="tabAgenda" class="space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Agenda y Próximos Eventos</h3>
-        <button id="btnAddEventTop" onclick="openEventModal()" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
-          + Añadir
-        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="syncFromCloud(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-700" title="Actualizar ahora">
+            🔄 Actualizar
+          </button>
+          <button id="btnAddEventTop" onclick="openEventModal()" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
+            + Añadir
+          </button>
+        </div>
       </div>
 
       <!-- Filtros por categoría -->
@@ -206,15 +212,15 @@
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
         <h3 class="text-base font-bold text-white">Código de Sala Familiar</h3>
         <p class="text-xs text-slate-400">
-          Usa el mismo código en tu móvil y en el de tu hijo para compartir el calendario y estado.
+          Usa exactamente el mismo código en tu móvil y en el de tu hijo para sincronizar vuelos y estado en tiempo real.
         </p>
         <div class="flex gap-2">
           <input id="roomCodeInput" type="text" value="VUELO-2026" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase font-semibold" />
-          <button onclick="saveRoomCode()" class="bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Guardar</button>
+          <button onclick="saveRoomCode()" class="bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Conectar</button>
         </div>
 
         <button onclick="shareWhatsAppInvite()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow">
-          <span>📲</span> Enviar invitación por WhatsApp
+          <span>📲</span> Enviar enlace directo por WhatsApp
         </button>
       </div>
 
@@ -224,10 +230,16 @@
           <span>🔐</span>
           <h3 class="text-base font-bold text-amber-300">Seguridad Modo Piloto</h3>
         </div>
-        <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos necesario para desbloquear la edición.</p>
+        <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos (se sincroniza en la nube para esta sala).</p>
         <div class="flex gap-2">
           <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
           <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl">Cambiar PIN</button>
+        </div>
+
+        <div class="pt-2 border-t border-slate-800">
+          <button onclick="resetToAutoSchedule()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
+            🔄 Volver estado a Automático (según calendario)
+          </button>
         </div>
       </div>
     </section>
@@ -337,7 +349,7 @@
 
       <div class="flex gap-2 pt-2">
         <button onclick="closeEventModal()" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 text-sm font-semibold">Cancelar</button>
-        <button onclick="saveEvent()" class="flex-1 py-3 rounded-xl bg-sky-500 text-white text-sm font-bold">Guardar</button>
+        <button id="btnSaveEvent" onclick="saveEvent()" class="flex-1 py-3 rounded-xl bg-sky-500 text-white text-sm font-bold">Guardar</button>
       </div>
     </div>
   </div>
@@ -346,7 +358,12 @@
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"></div>
 
   <script>
-    // Registrar Service Worker para instalación PWA en móvil
+    // 1. Conexión a Supabase
+    const SUPABASE_URL = "https://yufotbyarzuaicsqqldt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_qtcjDBZiFDf0bqrVgtscng_reglgd_I";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // Registrar Service Worker PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -366,6 +383,7 @@
     let currentFilter = 'all';
     let currentMonthDate = new Date();
     let selectedDateStr = new Date().toISOString().slice(0, 10);
+    let realtimeChannel = null;
 
     function getRoomCode() {
       const urlRoom = new URLSearchParams(window.location.search).get('sala');
@@ -378,61 +396,27 @@
 
     let roomCode = getRoomCode();
 
-    function storageKey(suffix) {
-      return `ffn_${roomCode}_${suffix}`;
+    // Estado en memoria (respaldado en localStorage)
+    let roomState = {
+      manual_status: localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto',
+      pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026'
+    };
+
+    let eventsCache = JSON.parse(localStorage.getItem(`ffn_${roomCode}_events`) || '[]');
+
+    function saveLocalCache() {
+      localStorage.setItem(`ffn_${roomCode}_manual_status`, roomState.manual_status);
+      localStorage.setItem(`ffn_${roomCode}_pin`, roomState.pilot_pin);
+      localStorage.setItem(`ffn_${roomCode}_events`, JSON.stringify(eventsCache));
     }
 
-    function getPilotPin() {
-      return localStorage.getItem(storageKey('pin')) || '2026';
-    }
-
-    function getManualStatus() {
-      return localStorage.getItem(storageKey('manual_status')) || 'auto';
-    }
-
-    function getEvents() {
-      const raw = localStorage.getItem(storageKey('events'));
-      if (raw) return JSON.parse(raw);
-
-      const now = new Date();
-      const plus2h = new Date(now.getTime() + 2 * 3600000);
-      const plus5h = new Date(now.getTime() + 5 * 3600000);
-      const tomorrow = new Date(now.getTime() + 24 * 3600000);
-      const tomorrowEnd = new Date(tomorrow.getTime() + 3 * 3600000);
-
-      const sample = [
-        {
-          id: 'ev-1',
-          category: 'libre',
-          title: 'Libre / Disponible en base',
-          start: new Date(now.getTime() - 3600000).toISOString().slice(0, 16),
-          end: plus2h.toISOString().slice(0, 16),
-          notes: 'Madrid - Disponible para llamadas'
-        },
-        {
-          id: 'ev-2',
-          category: 'estudiando',
-          title: 'Repaso Procedimientos y Meteorología',
-          start: plus2h.toISOString().slice(0, 16),
-          end: plus5h.toISOString().slice(0, 16),
-          notes: 'Sesión de estudio'
-        },
-        {
-          id: 'ev-3',
-          category: 'vuelo',
-          title: 'Vuelo MAD → NCE (Niza)',
-          start: tomorrow.toISOString().slice(0, 16),
-          end: tomorrowEnd.toISOString().slice(0, 16),
-          notes: 'Salida T4'
-        }
-      ];
-      localStorage.setItem(storageKey('events'), JSON.stringify(sample));
-      return sample;
-    }
-
-    function saveEventsList(list) {
-      localStorage.setItem(storageKey('events'), JSON.stringify(list));
-      renderAll();
+    function setSyncStatus(ok, text) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      dot.className = ok
+        ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
+        : 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+      lbl.textContent = text;
     }
 
     function showToast(msg) {
@@ -442,6 +426,102 @@
       clearTimeout(window._toastTimer);
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
+
+    // --- SINCRONIZACIÓN CON SUPABASE ---
+    async function syncFromCloud(showNotification = false) {
+      try {
+        setSyncStatus(false, '(sincronizando...)');
+
+        // 1. Leer o inicializar la sala
+        const { data: roomData, error: roomErr } = await sb
+          .from('flight_rooms')
+          .select('*')
+          .eq('room_code', roomCode)
+          .maybeSingle();
+
+        if (roomErr) throw roomErr;
+
+        if (roomData) {
+          roomState.manual_status = roomData.manual_status || 'auto';
+          roomState.pilot_pin = roomData.pilot_pin || '2026';
+        } else {
+          await sb.from('flight_rooms').upsert({
+            room_code: roomCode,
+            manual_status: roomState.manual_status,
+            pilot_pin: roomState.pilot_pin,
+            updated_at: new Date().toISOString()
+          });
+        }
+
+        // 2. Leer eventos de la sala
+        const { data: evData, error: evErr } = await sb
+          .from('flight_events')
+          .select('*')
+          .eq('room_code', roomCode)
+          .order('start_time', { ascending: true });
+
+        if (evErr) throw evErr;
+
+        eventsCache = (evData || []).map(row => ({
+          id: row.id,
+          category: row.category,
+          title: row.title,
+          start: row.start_time,
+          end: row.end_time,
+          notes: row.notes || ''
+        }));
+
+        saveLocalCache();
+        renderAll();
+        setSyncStatus(true, '(en vivo)');
+        if (showNotification) showToast('Datos actualizados desde la nube');
+      } catch (err) {
+        console.error('Error Supabase:', err);
+        setSyncStatus(false, '(sin conexión)');
+        renderAll();
+        if (showNotification) showToast('No se pudo conectar. Verifica las tablas en Supabase.');
+      }
+    }
+
+    function subscribeRealtime() {
+      if (realtimeChannel) {
+        sb.removeChannel(realtimeChannel);
+      }
+
+      realtimeChannel = sb
+        .channel('room-' + roomCode)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'flight_rooms', filter: `room_code=eq.${roomCode}` },
+          (payload) => {
+            if (payload.new) {
+              roomState.manual_status = payload.new.manual_status || 'auto';
+              roomState.pilot_pin = payload.new.pilot_pin || '2026';
+              saveLocalCache();
+              renderStatusCard();
+            }
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'flight_events', filter: `room_code=eq.${roomCode}` },
+          () => {
+            syncFromCloud(false);
+          }
+        )
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            setSyncStatus(true, '(en vivo)');
+          }
+        });
+    }
+
+    // Refrescar automáticamente al volver a abrir la app en el móvil
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        syncFromCloud(false);
+      }
+    });
 
     // --- MODO PILOTO / FAMILIA ---
     function requestPilotMode() {
@@ -461,7 +541,7 @@
       enteredPin += digit;
       updatePinDots();
       if (enteredPin.length === 4) {
-        if (enteredPin === getPilotPin()) {
+        if (enteredPin === roomState.pilot_pin) {
           isPilot = true;
           closePinModal();
           updateRoleUI();
@@ -520,25 +600,45 @@
     }
 
     // --- BOTONES RÁPIDOS DE ESTADO ---
-    function setQuickStatus(status) {
+    async function setQuickStatus(status) {
       if (!isPilot) {
         showToast('Solo el piloto puede cambiar el estado');
         return;
       }
-      localStorage.setItem(storageKey('manual_status'), status);
+      roomState.manual_status = status;
+      saveLocalCache();
       renderStatusCard();
-      showToast('Estado actualizado para la familia');
+
+      const { error } = await sb
+        .from('flight_rooms')
+        .upsert({
+          room_code: roomCode,
+          manual_status: status,
+          pilot_pin: roomState.pilot_pin,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        showToast('Error al sincronizar estado');
+      } else {
+        showToast('Estado publicado para la familia');
+      }
+    }
+
+    async function resetToAutoSchedule() {
+      if (!isPilot) return;
+      await setQuickStatus('auto');
     }
 
     function renderStatusCard() {
-      const events = getEvents().sort((a, b) => new Date(a.start) - new Date(b.start));
+      const events = [...eventsCache].sort((a, b) => new Date(a.start) - new Date(b.start));
       const now = new Date();
-      const manual = getManualStatus();
+      const manual = roomState.manual_status;
 
       const activeEvent = events.find(e => new Date(e.start) <= now && new Date(e.end) >= now);
       const nextEvent = events.find(e => new Date(e.start) > now);
 
-      let mode = 'available'; // busy | whatsapp | available
+      let mode = 'available';
       let title = 'En base / Disponible';
       let detail = 'Libre ahora.';
 
@@ -605,7 +705,6 @@
       document.getElementById('mainStatusTitle').textContent = title;
       document.getElementById('mainStatusDetail').textContent = detail;
 
-      // Resaltar botón activo
       const bBusy = document.getElementById('quickBtnBusy');
       const bWa = document.getElementById('quickBtnWhatsapp');
       const bAv = document.getElementById('quickBtnAvailable');
@@ -636,13 +735,13 @@
 
     function renderAgenda() {
       const listEl = document.getElementById('agendaList');
-      let events = getEvents().sort((a, b) => new Date(a.start) - new Date(b.start));
+      let events = [...eventsCache].sort((a, b) => new Date(a.start) - new Date(b.start));
       if (currentFilter !== 'all') {
         events = events.filter(e => e.category === currentFilter);
       }
 
       if (events.length === 0) {
-        listEl.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay actividades en esta categoría.</div>`;
+        listEl.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay actividades programadas en esta vista.</div>`;
         return;
       }
 
@@ -693,7 +792,6 @@
       if (startWeekday < 0) startWeekday = 6;
 
       const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const events = getEvents();
       const grid = document.getElementById('calendarGrid');
       let html = '';
 
@@ -703,7 +801,7 @@
 
       for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const dayEvents = events.filter(e => e.start.slice(0, 10) === dateStr);
+        const dayEvents = eventsCache.filter(e => e.start.slice(0, 10) === dateStr);
         const isSelected = dateStr === selectedDateStr;
 
         const dots = dayEvents.slice(0, 3).map(e => {
@@ -729,7 +827,7 @@
 
     function renderSelectedDayEvents() {
       const container = document.getElementById('selectedDayEvents');
-      const dayEvents = getEvents().filter(e => e.start.slice(0, 10) === selectedDateStr);
+      const dayEvents = eventsCache.filter(e => e.start.slice(0, 10) === selectedDateStr);
       if (dayEvents.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Sin actividades para el ${selectedDateStr}.</p>`;
         return;
@@ -755,7 +853,7 @@
       if (!isPilot) return;
       const modal = document.getElementById('eventModal');
       if (id) {
-        const ev = getEvents().find(e => e.id === id);
+        const ev = eventsCache.find(e => e.id === id);
         if (!ev) return;
         document.getElementById('eventModalTitle').textContent = 'Editar Actividad';
         document.getElementById('editEventId').value = ev.id;
@@ -770,9 +868,11 @@
         document.getElementById('eventCategory').value = 'vuelo';
         document.getElementById('eventTitle').value = '';
         const now = new Date();
-        const later = new Date(now.getTime() + 2 * 3600000);
-        document.getElementById('eventStart').value = now.toISOString().slice(0, 16);
-        document.getElementById('eventEnd').value = later.toISOString().slice(0, 16);
+        const tzOffset = now.getTimezoneOffset() * 60000;
+        const localNow = new Date(now - tzOffset).toISOString().slice(0, 16);
+        const localLater = new Date(now - tzOffset + 2 * 3600000).toISOString().slice(0, 16);
+        document.getElementById('eventStart').value = localNow;
+        document.getElementById('eventEnd').value = localLater;
         document.getElementById('eventNotes').value = '';
       }
       modal.classList.remove('hidden');
@@ -782,8 +882,8 @@
       document.getElementById('eventModal').classList.add('hidden');
     }
 
-    function saveEvent() {
-      const id = document.getElementById('editEventId').value;
+    async function saveEvent() {
+      const id = document.getElementById('editEventId').value || ('ev-' + Date.now());
       const category = document.getElementById('eventCategory').value;
       const title = document.getElementById('eventTitle').value.trim();
       const start = document.getElementById('eventStart').value;
@@ -795,23 +895,53 @@
         return;
       }
 
-      let events = getEvents();
-      if (id) {
-        events = events.map(e => e.id === id ? { id, category, title, start, end, notes } : e);
+      const btn = document.getElementById('btnSaveEvent');
+      btn.disabled = true;
+      btn.textContent = 'Guardando...';
+
+      const { error } = await sb.from('flight_events').upsert({
+        id,
+        room_code: roomCode,
+        category,
+        title,
+        start_time: start,
+        end_time: end,
+        notes
+      });
+
+      if (!error) {
+        await sb.from('flight_rooms').upsert({
+          room_code: roomCode,
+          manual_status: 'auto',
+          pilot_pin: roomState.pilot_pin,
+          updated_at: new Date().toISOString()
+        });
+        roomState.manual_status = 'auto';
+        await syncFromCloud(false);
+        closeEventModal();
+        showToast('Actividad guardada y sincronizada');
       } else {
-        events.push({ id: 'ev-' + Date.now(), category, title, start, end, notes });
+        showToast('Error al guardar en Supabase');
       }
-      localStorage.setItem(storageKey('manual_status'), 'auto');
-      saveEventsList(events);
-      closeEventModal();
-      showToast('Actividad guardada');
+
+      btn.disabled = false;
+      btn.textContent = 'Guardar';
     }
 
-    function deleteEvent(id) {
+    async function deleteEvent(id) {
       if (!isPilot) return;
-      const events = getEvents().filter(e => e.id !== id);
-      saveEventsList(events);
-      showToast('Actividad eliminada');
+      const { error } = await sb
+        .from('flight_events')
+        .delete()
+        .eq('id', id)
+        .eq('room_code', roomCode);
+
+      if (!error) {
+        await syncFromCloud(false);
+        showToast('Actividad eliminada');
+      } else {
+        showToast('Error al eliminar');
+      }
     }
 
     // --- NAVEGACIÓN Y COMPARTIR ---
@@ -826,31 +956,44 @@
       if (tab === 'calendar') renderCalendar();
     }
 
-    function saveRoomCode() {
+    async function saveRoomCode() {
       const val = document.getElementById('roomCodeInput').value.trim().toUpperCase();
       if (!val) return;
       roomCode = val;
       localStorage.setItem('ffn_room', roomCode);
       document.getElementById('headerRoomCode').textContent = roomCode;
-      renderAll();
-      showToast('Sala cambiada a ' + roomCode);
+      subscribeRealtime();
+      await syncFromCloud(true);
     }
 
-    function updatePilotPin() {
+    async function updatePilotPin() {
       const val = document.getElementById('newPinInput').value.trim();
       if (!/^\d{4}$/.test(val)) {
         showToast('El PIN debe tener 4 números');
         return;
       }
-      localStorage.setItem(storageKey('pin'), val);
+      roomState.pilot_pin = val;
+      saveLocalCache();
+
+      const { error } = await sb.from('flight_rooms').upsert({
+        room_code: roomCode,
+        manual_status: roomState.manual_status,
+        pilot_pin: val,
+        updated_at: new Date().toISOString()
+      });
+
       document.getElementById('newPinInput').value = '';
-      showToast('PIN del piloto actualizado');
+      if (!error) {
+        showToast('PIN actualizado en la nube');
+      } else {
+        showToast('Error al guardar el nuevo PIN');
+      }
     }
 
     function shareWhatsAppInvite() {
       const baseUrl = window.location.href.split('?')[0];
       const link = `${baseUrl}?sala=${encodeURIComponent(roomCode)}`;
-      const text = `Hola, únete a nuestro calendario en Family Flight-Nice con el código de sala ${roomCode}: ${link}`;
+      const text = `Hola, únete a nuestro calendario en Family Flight-Nice con la sala ${roomCode}: ${link}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -862,7 +1005,10 @@
       renderCalendar();
     }
 
+    // Arranque inicial
     renderAll();
+    subscribeRealtime();
+    syncFromCloud(false);
   </script>
 </body>
 </html>
