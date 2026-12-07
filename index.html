@@ -81,7 +81,6 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    /* Evitar desbordamiento de inputs date/datetime en iOS y Android */
     input[type="datetime-local"] {
       min-width: 0;
       max-width: 100%;
@@ -109,7 +108,7 @@
         </div>
       </div>
 
-      <!-- Selector Familia / Piloto con PIN compacto para móvil vertical -->
+      <!-- Selector Familia / Piloto con PIN -->
       <div class="flex items-center bg-slate-900 p-1 rounded-full border border-slate-700/80 shrink-0">
         <button id="btnModeFamily" onclick="switchToFamily()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1">
           <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -142,32 +141,35 @@
         </div>
       </div>
 
-      <!-- Centro -->
+      <!-- Centro: Esfera luminosa + Estado + 2 líneas de detalle -->
       <div class="relative z-10 mb-5">
-        <div class="flex items-center gap-3 mb-2">
+        <div class="flex items-center gap-3 mb-2.5">
           <div id="mainOrb" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full orb-green shrink-0"></div>
-          <h2 id="mainStatusTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">En base / Disponible</h2>
+          <h2 id="mainStatusTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Disponible</h2>
         </div>
-        <p id="mainStatusDetail" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-          Sincronizando estado...
-        </p>
+
+        <!-- Siempre en 2 líneas claras -->
+        <div class="space-y-1 text-xs sm:text-sm text-slate-200 leading-snug">
+          <p id="statusLine1" class="truncate">Libre ahora.</p>
+          <p id="statusLine2" class="text-slate-300 truncate">Sin actividades próximas programadas.</p>
+        </div>
       </div>
 
       <!-- Parte inferior: 3 Botones rápidos brillantes -->
       <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 pt-2.5 border-t border-white/10">
-        <button id="quickBtnBusy" onclick="setQuickStatus('busy')" class="btn-glossy btn-red rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+        <button id="quickBtnBusy" onclick="handleQuickStatusClick('busy')" class="btn-glossy btn-red rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
           <span class="bg-white text-red-600 rounded-full w-4 h-4 flex items-center justify-center shrink-0">
             <i data-lucide="x" class="w-3 h-3 stroke-[3]"></i>
           </span>
           <span class="truncate">OCUPADO</span>
         </button>
 
-        <button id="quickBtnWhatsapp" onclick="setQuickStatus('whatsapp')" class="btn-glossy btn-amber rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+        <button id="quickBtnWhatsapp" onclick="handleQuickStatusClick('whatsapp')" class="btn-glossy btn-amber rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
           <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Solo Whatsapp</span>
         </button>
 
-        <button id="quickBtnAvailable" onclick="setQuickStatus('available')" class="btn-glossy btn-green rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+        <button id="quickBtnAvailable" onclick="handleQuickStatusClick('available')" class="btn-glossy btn-green rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
           <i data-lucide="phone" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Disponible</span>
         </button>
@@ -190,7 +192,7 @@
         </div>
       </div>
 
-      <!-- Filtros por categoría con iconos Lucide -->
+      <!-- Filtros por categoría -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryFilters">
         <button onclick="setFilter('all')" data-cat="all" class="filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
           <span>Todos</span>
@@ -209,7 +211,7 @@
         </button>
         <button onclick="setFilter('libre')" data-cat="libre" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
           <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
-          <span>Libre / Disponible</span>
+          <span>Disponible</span>
         </button>
         <button onclick="setFilter('personal')" data-cat="personal" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
           <i data-lucide="calendar" class="w-3.5 h-3.5 text-rose-400"></i>
@@ -244,7 +246,7 @@
           <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-400 inline-block"></i> Vuelo</span>
           <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400 inline-block"></i> Estudiando</span>
           <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-violet-400 inline-block"></i> Simulador</span>
-          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></i> Libre</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></i> Disponible</span>
           <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-400 inline-block"></i> Personal</span>
         </div>
       </div>
@@ -319,6 +321,29 @@
     </div>
   </nav>
 
+  <!-- MODAL DESCRIPCIÓN DE ESTADO DEL PILOTO -->
+  <div id="statusNoteModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="statusNoteModalTitle" class="text-base font-bold text-white">Actualizar estado</h3>
+        <button onclick="closeStatusNoteModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1.5">Descripción debajo del estado (línea 1)</label>
+        <input id="customStatusNoteInput" type="text" maxlength="80" placeholder="Ej. Libre ahora. / En briefing hasta las 14:00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <p class="text-[11px] text-slate-500 mt-1.5">Si lo dejas vacío, se usará el texto por defecto del estado.</p>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeStatusNoteModal()" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
+        <button id="btnConfirmStatusNote" onclick="confirmStatusWithNote()" class="flex-1 py-2.5 rounded-xl bg-sky-500 text-white text-xs font-bold">Publicar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL TECLADO PIN PILOTO -->
   <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-xs text-center space-y-4">
@@ -357,7 +382,7 @@
     </div>
   </div>
 
-  <!-- MODAL CREAR / EDITAR ACTIVIDAD (Fechas apiladas sin superposición) -->
+  <!-- MODAL CREAR / EDITAR ACTIVIDAD -->
   <div id="eventModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-md space-y-4 my-auto">
       <div class="flex items-center justify-between">
@@ -376,7 +401,7 @@
             <option value="vuelo">Vuelo</option>
             <option value="estudiando">Estudiando</option>
             <option value="simulador">Simulador</option>
-            <option value="libre">Libre / Disponible</option>
+            <option value="libre">Disponible</option>
             <option value="personal">Personal</option>
           </select>
         </div>
@@ -386,7 +411,6 @@
           <input id="eventTitle" type="text" placeholder="Ej. Vuelo IB3402 MAD - NCE" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
         </div>
 
-        <!-- Casillas de fecha y hora en filas separadas para evitar cualquier solapamiento en móvil -->
         <div class="space-y-2.5">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Fecha y hora de inicio</label>
@@ -415,7 +439,6 @@
   <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
 
   <script>
-    // Conexión a Supabase
     const SUPABASE_URL = "https://yufotbyarzuaicsqqldt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_qtcjDBZiFDf0bqrVgtscng_reglgd_I";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -426,7 +449,6 @@
       }
     }
 
-    // Registrar Service Worker PWA
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -437,12 +459,13 @@
       vuelo: { label: 'Vuelo', lucide: 'plane', color: 'text-sky-400', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' },
       estudiando: { label: 'Estudiando', lucide: 'book-open', color: 'text-amber-400', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', dot: 'bg-amber-400' },
       simulador: { label: 'Simulador', lucide: 'gamepad-2', color: 'text-violet-400', badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40', dot: 'bg-violet-400' },
-      libre: { label: 'Libre / Disponible', lucide: 'check-circle-2', color: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', dot: 'bg-emerald-400' },
+      libre: { label: 'Disponible', lucide: 'check-circle-2', color: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', dot: 'bg-emerald-400' },
       personal: { label: 'Personal', lucide: 'calendar', color: 'text-rose-400', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', dot: 'bg-rose-400' }
     };
 
     let isPilot = false;
     let enteredPin = '';
+    let pendingStatusMode = null;
     let currentFilter = 'all';
     let currentMonthDate = new Date();
     let selectedDateStr = new Date().toISOString().slice(0, 10);
@@ -461,6 +484,7 @@
 
     let roomState = {
       manual_status: localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto',
+      status_note: localStorage.getItem(`ffn_${roomCode}_status_note`) || '',
       pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026'
     };
 
@@ -468,6 +492,7 @@
 
     function saveLocalCache() {
       localStorage.setItem(`ffn_${roomCode}_manual_status`, roomState.manual_status);
+      localStorage.setItem(`ffn_${roomCode}_status_note`, roomState.status_note || '');
       localStorage.setItem(`ffn_${roomCode}_pin`, roomState.pilot_pin);
       localStorage.setItem(`ffn_${roomCode}_events`, JSON.stringify(eventsCache));
     }
@@ -505,6 +530,9 @@
         if (roomData) {
           roomState.manual_status = roomData.manual_status || 'auto';
           roomState.pilot_pin = roomData.pilot_pin || '2026';
+          if (typeof roomData.status_note === 'string') {
+            roomState.status_note = roomData.status_note;
+          }
         } else {
           await sb.from('flight_rooms').upsert({
             room_code: roomCode,
@@ -557,6 +585,9 @@
             if (payload.new) {
               roomState.manual_status = payload.new.manual_status || 'auto';
               roomState.pilot_pin = payload.new.pilot_pin || '2026';
+              if (typeof payload.new.status_note === 'string') {
+                roomState.status_note = payload.new.status_note;
+              }
               saveLocalCache();
               renderStatusCard();
             }
@@ -659,24 +690,57 @@
       renderAll();
     }
 
-    // --- BOTONES RÁPIDOS DE ESTADO ---
-    async function setQuickStatus(status) {
+    // --- BOTONES RÁPIDOS DE ESTADO CON DESCRIPCIÓN MANUAL ---
+    function handleQuickStatusClick(status) {
       if (!isPilot) {
         showToast('Solo el piloto puede cambiar el estado');
         return;
       }
+      pendingStatusMode = status;
+      const titles = {
+        busy: 'Estado: OCUPADO',
+        whatsapp: 'Estado: Solo WhatsApp',
+        available: 'Estado: Disponible'
+      };
+      document.getElementById('statusNoteModalTitle').textContent = titles[status] || 'Actualizar estado';
+      document.getElementById('customStatusNoteInput').value = roomState.status_note || '';
+      document.getElementById('statusNoteModal').classList.remove('hidden');
+      refreshIcons();
+      setTimeout(() => document.getElementById('customStatusNoteInput').focus(), 80);
+    }
+
+    function closeStatusNoteModal() {
+      pendingStatusMode = null;
+      document.getElementById('statusNoteModal').classList.add('hidden');
+    }
+
+    async function confirmStatusWithNote() {
+      if (!isPilot || !pendingStatusMode) return;
+      const status = pendingStatusMode;
+      const note = document.getElementById('customStatusNoteInput').value.trim();
+      closeStatusNoteModal();
+      await applyQuickStatus(status, note);
+    }
+
+    async function applyQuickStatus(status, note = '') {
       roomState.manual_status = status;
+      roomState.status_note = note;
       saveLocalCache();
       renderStatusCard();
 
-      const { error } = await sb
-        .from('flight_rooms')
-        .upsert({
-          room_code: roomCode,
-          manual_status: status,
-          pilot_pin: roomState.pilot_pin,
-          updated_at: new Date().toISOString()
-        });
+      const payload = {
+        room_code: roomCode,
+        manual_status: status,
+        pilot_pin: roomState.pilot_pin,
+        updated_at: new Date().toISOString()
+      };
+
+      let { error } = await sb.from('flight_rooms').upsert({ ...payload, status_note: note });
+      if (error && String(error.message || '').includes('status_note')) {
+        // Si la columna status_note aún no existe en la tabla, guardar el resto sin fallar
+        const fallback = await sb.from('flight_rooms').upsert(payload);
+        error = fallback.error;
+      }
 
       if (error) {
         showToast('Error al sincronizar estado');
@@ -687,7 +751,7 @@
 
     async function resetToAutoSchedule() {
       if (!isPilot) return;
-      await setQuickStatus('auto');
+      await applyQuickStatus('auto', '');
     }
 
     function renderStatusCard() {
@@ -699,41 +763,45 @@
       const nextEvent = events.find(e => new Date(e.start) > now);
 
       let mode = 'available';
-      let title = 'En base / Disponible';
-      let detail = 'Libre ahora.';
+      let title = 'Disponible';
+      let line1 = 'Libre ahora.';
 
       if (manual === 'busy') {
         mode = 'busy';
         title = activeEvent ? activeEvent.title : 'Ocupado';
+        line1 = roomState.status_note || (activeEvent ? `En curso: ${activeEvent.title}.` : 'No disponible por llamada.');
       } else if (manual === 'whatsapp') {
         mode = 'whatsapp';
         title = 'Solo WhatsApp';
+        line1 = roomState.status_note || 'Respondo mensajes cuando pueda.';
       } else if (manual === 'available') {
         mode = 'available';
-        title = 'En base / Disponible';
+        title = 'Disponible';
+        line1 = roomState.status_note || 'Libre ahora.';
       } else if (activeEvent) {
         if (activeEvent.category === 'libre') {
           mode = 'available';
-          title = 'En base / Disponible';
+          title = 'Disponible';
+          line1 = roomState.status_note || 'Libre ahora.';
         } else if (activeEvent.category === 'personal') {
           mode = 'whatsapp';
           title = activeEvent.title;
+          line1 = roomState.status_note || `En curso: ${activeEvent.title}.`;
         } else {
           mode = 'busy';
           title = activeEvent.category === 'estudiando' ? 'Estudiando' : activeEvent.title;
+          line1 = roomState.status_note || `En curso: ${activeEvent.title}.`;
         }
+      } else {
+        line1 = roomState.status_note || 'Libre ahora.';
       }
 
-      if (activeEvent) {
-        const endStr = new Date(activeEvent.end).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-        detail = `En curso: ${activeEvent.title} (hasta las ${endStr}).`;
-      } else if (nextEvent) {
+      let line2 = 'Sin actividades próximas programadas.';
+      if (nextEvent) {
         const startObj = new Date(nextEvent.start);
         const dayStr = startObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
         const timeStr = startObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-        detail = `Libre ahora. Próxima actividad: ${nextEvent.title} el ${dayStr} a las ${timeStr}.`;
-      } else {
-        detail = 'Libre ahora. No hay próximas actividades programadas.';
+        line2 = `Próxima actividad: ${nextEvent.title} el ${dayStr} a las ${timeStr}.`;
       }
 
       const orb = document.getElementById('mainOrb');
@@ -763,7 +831,8 @@
       }
 
       document.getElementById('mainStatusTitle').textContent = title;
-      document.getElementById('mainStatusDetail').textContent = detail;
+      document.getElementById('statusLine1').textContent = line1;
+      document.getElementById('statusLine2').textContent = line2;
 
       const bBusy = document.getElementById('quickBtnBusy');
       const bWa = document.getElementById('quickBtnWhatsapp');
@@ -1037,6 +1106,10 @@
       if (!val) return;
       roomCode = val;
       localStorage.setItem('ffn_room', roomCode);
+      roomState.manual_status = localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto';
+      roomState.status_note = localStorage.getItem(`ffn_${roomCode}_status_note`) || '';
+      roomState.pilot_pin = localStorage.getItem(`ffn_${roomCode}_pin`) || '2026';
+      eventsCache = JSON.parse(localStorage.getItem(`ffn_${roomCode}_events`) || '[]');
       document.getElementById('headerRoomCode').textContent = roomCode;
       subscribeRealtime();
       await syncFromCloud(true);
