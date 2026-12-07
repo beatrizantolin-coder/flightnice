@@ -282,22 +282,48 @@
       </div>
 
       <!-- Ajustes exclusivos del Piloto -->
-      <div id="pilotSettingsBox" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 space-y-3">
-        <div class="flex items-center gap-2">
-          <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
-          <h3 class="text-base font-bold text-amber-300">Seguridad Modo Piloto</h3>
-        </div>
-        <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos (se sincroniza en la nube para esta sala).</p>
-        <div class="flex gap-2">
-          <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
-          <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl shrink-0">Cambiar PIN</button>
+      <div id="pilotSettingsBox" class="hidden space-y-4">
+        <!-- NOTIFICACIONES PUSH EN IPHONE -->
+        <div class="bg-slate-900/90 border border-sky-500/30 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="bell-ring" class="w-4 h-4 text-sky-400"></i>
+              <h3 class="text-base font-bold text-sky-300">Notificaciones en este iPhone</h3>
+            </div>
+            <span id="pushBadgeStatus" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Sin activar</span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Recibe avisos urgentes y recordatorios al acabar cada vuelo/actividad incluso con el móvil bloqueado. (Requiere tener la app añadida a Pantalla de Inicio).
+          </p>
+          <div class="flex gap-2">
+            <button id="btnEnablePush" onclick="enablePushNotifications()" class="flex-1 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+              <span>Activar avisos en este móvil</span>
+            </button>
+            <button onclick="sendTestPush()" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">
+              Probar
+            </button>
+          </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-800">
-          <button onclick="resetToAutoSchedule()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5">
-            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-            <span>Volver estado a Automático (según calendario)</span>
-          </button>
+        <!-- SEGURIDAD PIN -->
+        <div class="bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
+            <h3 class="text-base font-bold text-amber-300">Seguridad Modo Piloto</h3>
+          </div>
+          <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos (se sincroniza en la nube para esta sala).</p>
+          <div class="flex gap-2">
+            <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
+            <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl shrink-0">Cambiar PIN</button>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800">
+            <button onclick="resetToAutoSchedule()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Volver estado a Automático (según calendario)</span>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -476,6 +502,9 @@
   <script>
     const SUPABASE_URL = "https://yufotbyarzuaicsqqldt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_qtcjDBZiFDf0bqrVgtscng_reglgd_I";
+    // Sustituye PEGA_AQUI_TU_VAPID_PUBLIC_KEY por la clave pública VAPID generada
+    const VAPID_PUBLIC_KEY = "BLr0zTK-QzU1NkUJISTTTEoawftoHRWpSd6J8IHzdQ2eu3055Is8auezOjXukrS3aFhoyh8XqJ2nPEWu5zSDs2M";
+
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     function refreshIcons() {
@@ -486,7 +515,9 @@
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js').then(() => {
+          updatePushStatusBadge();
+        }).catch(() => {});
       });
     }
 
@@ -572,7 +603,104 @@
       t.textContent = msg;
       t.classList.remove('hidden');
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    // --- WEB PUSH NOTIFICATIONS (iOS / Android) ---
+    function urlBase64ToUint8Array(base64String) {
+      const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    async function updatePushStatusBadge() {
+      const badge = document.getElementById('pushBadgeStatus');
+      if (!badge) return;
+      if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+        badge.textContent = 'No soportado';
+        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-950 text-rose-300';
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        const reg = await navigator.serviceWorker.ready;
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          badge.textContent = 'Activadas';
+          badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-500/40';
+          return;
+        }
+      }
+      badge.textContent = Notification.permission === 'denied' ? 'Bloqueadas en Ajustes' : 'Sin activar';
+      badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300';
+    }
+
+    async function enablePushNotifications() {
+      if (!isPilot) return;
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        showToast('En iPhone debes añadir primero la app a Pantalla de Inicio');
+        return;
+      }
+      if (!VAPID_PUBLIC_KEY || VAPID_PUBLIC_KEY.includes('PEGA_AQUI')) {
+        showToast('Falta configurar VAPID_PUBLIC_KEY en index.html');
+        return;
+      }
+
+      try {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') {
+          showToast('Permiso de notificaciones denegado');
+          updatePushStatusBadge();
+          return;
+        }
+
+        const reg = await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) {
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+          });
+        }
+
+        const subJson = sub.toJSON();
+        const { error } = await sb.from('push_subscriptions').upsert({
+          room_code: roomCode,
+          endpoint: subJson.endpoint,
+          p256dh: subJson.keys.p256dh,
+          auth: subJson.keys.auth
+        }, { onConflict: 'endpoint' });
+
+        if (error) throw error;
+
+        updatePushStatusBadge();
+        showToast('Notificaciones activadas en este iPhone');
+      } catch (err) {
+        console.error('Error activando push:', err);
+        showToast('Error al registrar el iPhone en Supabase');
+      }
+    }
+
+    async function sendTestPush() {
+      if (!isPilot) return;
+      try {
+        const { error } = await sb.functions.invoke('send-push', {
+          body: {
+            type: 'event_end',
+            room_code: roomCode,
+            title: 'Flying Nakles · Recordatorio',
+            body: 'Actividad finalizada. Mantén pulsado para elegir tu nuevo estado.'
+          }
+        });
+        if (error) throw error;
+        showToast('Notificación de prueba enviada');
+      } catch (e) {
+        showToast('Revisa que la Edge Function send-push esté desplegada');
+      }
     }
 
     // --- AVISO URGENTE FAMILIA -> PILOTO ---
@@ -582,7 +710,7 @@
       saveLocalCache();
       showToast('Aviso urgente enviado al piloto');
 
-      const { error } = await sb.from('flight_rooms').upsert({
+      await sb.from('flight_rooms').upsert({
         room_code: roomCode,
         manual_status: roomState.manual_status,
         pilot_pin: roomState.pilot_pin,
@@ -590,9 +718,15 @@
         updated_at: new Date().toISOString()
       });
 
-      if (error && !String(error.message || '').includes('urgent_alert')) {
-        showToast('Aviso guardado; revisa la conexión');
-      }
+      // Disparar notificación push real al iPhone del piloto
+      sb.functions.invoke('send-push', {
+        body: {
+          type: 'urgent',
+          room_code: roomCode,
+          title: '🚨 Aviso Urgente · Flying Nakles',
+          body: 'Alguien necesita contactar urgente contigo. Por favor mira tu WhatsApp lo antes que puedas.'
+        }
+      }).catch(() => {});
     }
 
     function checkAndShowUrgentModal() {
@@ -809,6 +943,7 @@
         fabUrgent.classList.add('hidden');
         document.getElementById('btnAddEventTop').classList.remove('hidden');
         document.getElementById('pilotSettingsBox').classList.remove('hidden');
+        updatePushStatusBadge();
       } else {
         btnFam.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1';
         btnPil.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
@@ -1229,7 +1364,8 @@
         title,
         start_time: start,
         end_time: end,
-        notes
+        notes,
+        notified_end: false
       });
 
       if (!error) {
@@ -1277,6 +1413,7 @@
           : 'flex flex-col items-center gap-1 text-slate-400';
       });
       if (tab === 'calendar') renderCalendar();
+      if (tab === 'share' && isPilot) updatePushStatusBadge();
       refreshIcons();
     }
 
