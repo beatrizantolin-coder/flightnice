@@ -1,6 +1,6 @@
 {
-  "name": "Family Flight-Nice",
-  "short_name": "Flight-Nice",
+  "name": "Flying Nakles",
+  "short_name": "Flying Nakles",
   "description": "Calendario de vuelos y disponibilidad en tiempo real",
   "start_url": "./index.html",
   "display": "standalone",

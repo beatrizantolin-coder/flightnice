@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Family Flight-Nice</title>
+  <title>Flying Nakles</title>
 
   <!-- Configuración App Móvil (PWA) e Iconos -->
   <link rel="manifest" href="./manifest.json" />
@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Flight-Nice" />
+  <meta name="apple-mobile-web-app-title" content="Flying Nakles" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -106,7 +106,7 @@
       <div class="flex items-center gap-2 min-w-0">
         <img src="./icon-192.png" alt="Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-md border border-slate-700 shrink-0" />
         <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight truncate">Family Flight-Nice</h1>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight truncate">Flying Nakles</h1>
           <div class="flex items-center gap-1 text-[11px] text-slate-400 truncate">
             <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
             <span class="truncate">Sala: <strong id="headerRoomCode" class="text-sky-400 font-semibold">VUELO-2026</strong></span>
@@ -1325,7 +1325,7 @@
     function shareWhatsAppInvite() {
       const baseUrl = window.location.href.split('?')[0];
       const link = `${baseUrl}?sala=${encodeURIComponent(roomCode)}`;
-      const text = `Hola, únete a nuestro calendario en Family Flight-Nice con la sala ${roomCode}: ${link}`;
+      const text = `Hola, únete a nuestro calendario en Flying Nakles con la sala ${roomCode}: ${link}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
