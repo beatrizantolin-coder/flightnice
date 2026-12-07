@@ -364,9 +364,12 @@
       </div>
 
       <div>
-        <label class="block text-xs text-slate-400 mb-1.5">Descripción debajo del estado (línea 1)</label>
-        <input id="customStatusNoteInput" type="text" maxlength="80" placeholder="Ej. Libre ahora. / En briefing hasta las 14:00" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
-        <p class="text-[11px] text-slate-500 mt-1.5">Si lo dejas vacío, se usará el texto por defecto del estado.</p>
+        <label id="statusNoteLabel" class="block text-xs text-slate-400 mb-1.5">Descripción debajo del estado (línea 1)</label>
+        <input id="customStatusNoteInput" type="text" maxlength="80" placeholder="Escribe o edita el texto para este estado..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        <div class="flex items-center justify-between mt-1.5">
+          <p class="text-[11px] text-slate-500">Se guarda el último texto de cada estado.</p>
+          <button type="button" onclick="clearCurrentStatusNoteField()" class="text-[11px] text-sky-400 font-semibold">Borrar texto</button>
+        </div>
       </div>
 
       <div class="flex gap-2 pt-1">
@@ -506,15 +509,26 @@
 
     let roomCode = getRoomCode();
 
-    // Sesión persistente por dispositivo ('pilot' | 'family')
-    // Si el dispositivo inició sesión como piloto, entra directo sin volver a pedir PIN.
-    // Solo pide PIN si está en Modo Familia (o tras salir de Piloto a Familia) y pulsa Piloto.
     function getSavedRole(code) {
       return localStorage.getItem(`ffn_${code}_role`) === 'pilot';
     }
 
     function saveRole(code, pilotFlag) {
       localStorage.setItem(`ffn_${code}_role`, pilotFlag ? 'pilot' : 'family');
+    }
+
+    function loadStatusNotesByMode(code) {
+      const defaults = { busy: '', whatsapp: '', available: '' };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(`ffn_${code}_status_notes_map`) || '{}');
+        return {
+          busy: typeof parsed.busy === 'string' ? parsed.busy : '',
+          whatsapp: typeof parsed.whatsapp === 'string' ? parsed.whatsapp : '',
+          available: typeof parsed.available === 'string' ? parsed.available : ''
+        };
+      } catch {
+        return defaults;
+      }
     }
 
     let isPilot = getSavedRole(roomCode);
@@ -528,6 +542,7 @@
     let roomState = {
       manual_status: localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto',
       status_note: localStorage.getItem(`ffn_${roomCode}_status_note`) || '',
+      status_notes_map: loadStatusNotesByMode(roomCode),
       pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026',
       urgent_alert: localStorage.getItem(`ffn_${roomCode}_urgent_alert`) === 'true'
     };
@@ -537,6 +552,7 @@
     function saveLocalCache() {
       localStorage.setItem(`ffn_${roomCode}_manual_status`, roomState.manual_status);
       localStorage.setItem(`ffn_${roomCode}_status_note`, roomState.status_note || '');
+      localStorage.setItem(`ffn_${roomCode}_status_notes_map`, JSON.stringify(roomState.status_notes_map || {}));
       localStorage.setItem(`ffn_${roomCode}_pin`, roomState.pilot_pin);
       localStorage.setItem(`ffn_${roomCode}_urgent_alert`, roomState.urgent_alert ? 'true' : 'false');
       localStorage.setItem(`ffn_${roomCode}_events`, JSON.stringify(eventsCache));
@@ -620,6 +636,9 @@
           roomState.pilot_pin = roomData.pilot_pin || '2026';
           if (typeof roomData.status_note === 'string') {
             roomState.status_note = roomData.status_note;
+            if (['busy', 'whatsapp', 'available'].includes(roomState.manual_status) && roomData.status_note) {
+              roomState.status_notes_map[roomState.manual_status] = roomData.status_note;
+            }
           }
           if (typeof roomData.urgent_alert === 'boolean') {
             roomState.urgent_alert = roomData.urgent_alert;
@@ -680,6 +699,9 @@
               roomState.pilot_pin = payload.new.pilot_pin || '2026';
               if (typeof payload.new.status_note === 'string') {
                 roomState.status_note = payload.new.status_note;
+                if (['busy', 'whatsapp', 'available'].includes(roomState.manual_status) && payload.new.status_note) {
+                  roomState.status_notes_map[roomState.manual_status] = payload.new.status_note;
+                }
               }
               if (typeof payload.new.urgent_alert === 'boolean') {
                 roomState.urgent_alert = payload.new.urgent_alert;
@@ -804,7 +826,7 @@
       renderAll();
     }
 
-    // --- BOTONES RÁPIDOS DE ESTADO CON DESCRIPCIÓN MANUAL ---
+    // --- BOTONES RÁPIDOS DE ESTADO CON ÚLTIMO TEXTO POR ESTADO ---
     function handleQuickStatusClick(status) {
       if (!isPilot) {
         showToast('Solo el piloto puede cambiar el estado');
@@ -816,11 +838,28 @@
         whatsapp: 'Estado: Solo WhatsApp',
         available: 'Estado: Disponible'
       };
+      const labels = {
+        busy: 'Texto guardado para OCUPADO (editable)',
+        whatsapp: 'Texto guardado para Solo WhatsApp (editable)',
+        available: 'Texto guardado para Disponible (editable)'
+      };
+      const savedForMode = (roomState.status_notes_map && roomState.status_notes_map[status]) || '';
       document.getElementById('statusNoteModalTitle').textContent = titles[status] || 'Actualizar estado';
-      document.getElementById('customStatusNoteInput').value = roomState.status_note || '';
+      document.getElementById('statusNoteLabel').textContent = labels[status] || 'Descripción debajo del estado (línea 1)';
+      const inputEl = document.getElementById('customStatusNoteInput');
+      inputEl.value = savedForMode;
       document.getElementById('statusNoteModal').classList.remove('hidden');
       refreshIcons();
-      setTimeout(() => document.getElementById('customStatusNoteInput').focus(), 80);
+      setTimeout(() => {
+        inputEl.focus();
+        inputEl.setSelectionRange(inputEl.value.length, inputEl.value.length);
+      }, 80);
+    }
+
+    function clearCurrentStatusNoteField() {
+      const inputEl = document.getElementById('customStatusNoteInput');
+      inputEl.value = '';
+      inputEl.focus();
     }
 
     function closeStatusNoteModal() {
@@ -838,6 +877,10 @@
 
     async function applyQuickStatus(status, note = '') {
       roomState.manual_status = status;
+      if (['busy', 'whatsapp', 'available'].includes(status)) {
+        roomState.status_notes_map = roomState.status_notes_map || { busy: '', whatsapp: '', available: '' };
+        roomState.status_notes_map[status] = note;
+      }
       roomState.status_note = note;
       saveLocalCache();
       renderStatusCard();
@@ -864,13 +907,36 @@
 
     async function resetToAutoSchedule() {
       if (!isPilot) return;
-      await applyQuickStatus('auto', '');
+      roomState.manual_status = 'auto';
+      roomState.status_note = '';
+      saveLocalCache();
+      renderStatusCard();
+
+      const payload = {
+        room_code: roomCode,
+        manual_status: 'auto',
+        pilot_pin: roomState.pilot_pin,
+        updated_at: new Date().toISOString()
+      };
+
+      let { error } = await sb.from('flight_rooms').upsert({ ...payload, status_note: '' });
+      if (error && String(error.message || '').includes('status_note')) {
+        const fallback = await sb.from('flight_rooms').upsert(payload);
+        error = fallback.error;
+      }
+
+      if (error) {
+        showToast('Error al sincronizar estado');
+      } else {
+        showToast('Estado en modo automático');
+      }
     }
 
     function renderStatusCard() {
       const events = [...eventsCache].sort((a, b) => new Date(a.start) - new Date(b.start));
       const now = new Date();
       const manual = roomState.manual_status;
+      const notesMap = roomState.status_notes_map || { busy: '', whatsapp: '', available: '' };
 
       const activeEvent = events.find(e => new Date(e.start) <= now && new Date(e.end) >= now);
       const nextEvent = events.find(e => new Date(e.start) > now);
@@ -882,31 +948,31 @@
       if (manual === 'busy') {
         mode = 'busy';
         title = activeEvent ? activeEvent.title : 'Ocupado';
-        line1 = roomState.status_note || (activeEvent ? `En curso: ${activeEvent.title}.` : 'No disponible por llamada.');
+        line1 = notesMap.busy || roomState.status_note || (activeEvent ? `En curso: ${activeEvent.title}.` : 'No disponible por llamada.');
       } else if (manual === 'whatsapp') {
         mode = 'whatsapp';
         title = 'Solo WhatsApp';
-        line1 = roomState.status_note || 'Respondo mensajes cuando pueda.';
+        line1 = notesMap.whatsapp || roomState.status_note || 'Respondo mensajes cuando pueda.';
       } else if (manual === 'available') {
         mode = 'available';
         title = 'Disponible';
-        line1 = roomState.status_note || 'Libre ahora.';
+        line1 = notesMap.available || roomState.status_note || 'Libre ahora.';
       } else if (activeEvent) {
         if (activeEvent.category === 'libre') {
           mode = 'available';
           title = 'Disponible';
-          line1 = roomState.status_note || 'Libre ahora.';
+          line1 = notesMap.available || 'Libre ahora.';
         } else if (activeEvent.category === 'personal') {
           mode = 'whatsapp';
           title = activeEvent.title;
-          line1 = roomState.status_note || `En curso: ${activeEvent.title}.`;
+          line1 = notesMap.whatsapp || `En curso: ${activeEvent.title}.`;
         } else {
           mode = 'busy';
           title = activeEvent.category === 'estudiando' ? 'Estudiando' : activeEvent.title;
-          line1 = roomState.status_note || `En curso: ${activeEvent.title}.`;
+          line1 = notesMap.busy || `En curso: ${activeEvent.title}.`;
         }
       } else {
-        line1 = roomState.status_note || 'Libre ahora.';
+        line1 = notesMap.available || 'Libre ahora.';
       }
 
       let line2 = 'Sin actividades próximas programadas.';
@@ -1222,6 +1288,7 @@
       isPilot = getSavedRole(roomCode);
       roomState.manual_status = localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto';
       roomState.status_note = localStorage.getItem(`ffn_${roomCode}_status_note`) || '';
+      roomState.status_notes_map = loadStatusNotesByMode(roomCode);
       roomState.pilot_pin = localStorage.getItem(`ffn_${roomCode}_pin`) || '2026';
       roomState.urgent_alert = localStorage.getItem(`ffn_${roomCode}_urgent_alert`) === 'true';
       eventsCache = JSON.parse(localStorage.getItem(`ffn_${roomCode}_events`) || '[]');
@@ -1272,7 +1339,6 @@
       refreshIcons();
     }
 
-    // Arranque: entra directo según el rol guardado en este teléfono y muestra el aviso urgente si aplica
     renderAll();
     checkAndShowUrgentModal();
     subscribeRealtime();
