@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Family Flight-Nice</title>
+
+  <!-- Configuración App Móvil (PWA) e Iconos -->
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0b1220" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Flight-Nice" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    body {
+      background-color: #0b1220;
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      margin: 0;
+      padding-bottom: 84px;
+    }
+    .status-card {
+      background: linear-gradient(135deg, #0d4b46 0%, #0d2b3e 45%, #091326 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.65);
+    }
+    .orb-red {
+      background: radial-gradient(circle at 35% 30%, #ff6b6b, #dc2626 55%, #7f1d1d 100%);
+      box-shadow: 0 0 18px rgba(239, 68, 68, 0.7);
+    }
+    .orb-amber {
+      background: radial-gradient(circle at 35% 30%, #fde047, #f59e0b 55%, #92400e 100%);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+    }
+    .orb-green {
+      background: radial-gradient(circle at 35% 30%, #4ade80, #16a34a 55%, #14532d 100%);
+      box-shadow: 0 0 18px rgba(34, 197, 94, 0.75);
+    }
+    .btn-glossy {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-glossy::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 4%; right: 4%; height: 48%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.08) 100%);
+      border-radius: 999px;
+      pointer-events: none;
+    }
+    .btn-glossy:active { transform: scale(0.96); }
+    .btn-red {
+      background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+      border: 1px solid #fca5a5;
+    }
+    .btn-amber {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 1px solid #fde68a;
+    }
+    .btn-green {
+      background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+      border: 1px solid #86efac;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Cabecera -->
+  <header class="sticky top-0 z-30 bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <img src="./icon-192.png" alt="Logo" class="w-9 h-9 rounded-xl shadow-md border border-slate-700" />
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white leading-tight">Family Flight-Nice</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Sala: <strong id="headerRoomCode" class="text-sky-400 font-semibold">VUELO-2026</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selector Familia / Piloto con PIN -->
+      <div class="flex items-center bg-slate-900 p-1 rounded-full border border-slate-700/80">
+        <button id="btnModeFamily" onclick="switchToFamily()" class="px-3 py-1 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow">
+          Familia
+        </button>
+        <button id="btnModePilot" onclick="requestPilotMode()" class="px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1">
+          <span id="pilotLockIcon">🔒</span> Piloto
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+    <!-- TARJETA PRINCIPAL: ¿CÓMO ESTÁ AHORA? -->
+    <section class="status-card rounded-3xl p-5 relative overflow-hidden">
+      <!-- Decoración sutil de fondo -->
+      <svg class="absolute -right-6 -top-6 w-44 h-44 text-white/[0.04] pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
+      </svg>
+
+      <!-- Fila superior: Título y Píldora de estado completo -->
+      <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
+        <div class="flex items-center gap-2">
+          <span id="miniDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-[11px] font-bold tracking-wider uppercase text-slate-300">¿CÓMO ESTÁ AHORA?</span>
+        </div>
+
+        <div id="statusPill" class="px-3 py-1 rounded-full text-xs font-semibold border border-emerald-400/50 bg-emerald-950/70 text-emerald-300 flex items-center gap-1.5">
+          <span id="pillIcon">📞</span>
+          <span id="pillText">Disponible para hablar</span>
+        </div>
+      </div>
+
+      <!-- Centro: Esfera luminosa + Estado + Próxima actividad -->
+      <div class="relative z-10 mb-5">
+        <div class="flex items-center gap-3.5 mb-2">
+          <div id="mainOrb" class="w-8 h-8 rounded-full orb-green shrink-0"></div>
+          <h2 id="mainStatusTitle" class="text-2xl font-extrabold text-white tracking-tight">En base / Disponible</h2>
+        </div>
+        <p id="mainStatusDetail" class="text-sm text-slate-300 leading-relaxed">
+          Libre ahora. Sin actividades activas en este momento.
+        </p>
+      </div>
+
+      <!-- Parte inferior: 3 Botones rápidos brillantes -->
+      <div class="grid grid-cols-3 gap-2 relative z-10 pt-2 border-t border-white/10">
+        <button id="quickBtnBusy" onclick="setQuickStatus('busy')" class="btn-glossy btn-red rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <span class="bg-white text-red-600 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black shrink-0">✕</span>
+          <span>OCUPADO</span>
+        </button>
+
+        <button id="quickBtnWhatsapp" onclick="setQuickStatus('whatsapp')" class="btn-glossy btn-amber rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <span class="text-sm leading-none shrink-0">💬</span>
+          <span class="truncate">Solo Whatsapp</span>
+        </button>
+
+        <button id="quickBtnAvailable" onclick="setQuickStatus('available')" class="btn-glossy btn-green rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <span class="text-sm leading-none shrink-0">📞</span>
+          <span>Disponible</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 1: HOY / AGENDA -->
+    <section id="tabAgenda" class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Agenda y Próximos Eventos</h3>
+        <button id="btnAddEventTop" onclick="openEventModal()" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
+          + Añadir
+        </button>
+      </div>
+
+      <!-- Filtros por categoría -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryFilters">
+        <button onclick="setFilter('all')" data-cat="all" class="filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">Todos</button>
+        <button onclick="setFilter('vuelo')" data-cat="vuelo" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">✈️ Vuelo</button>
+        <button onclick="setFilter('estudiando')" data-cat="estudiando" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">📚 Estudiando</button>
+        <button onclick="setFilter('simulador')" data-cat="simulador" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">🕹️ Simulador</button>
+        <button onclick="setFilter('libre')" data-cat="libre" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">🟢 Libre / Disponible</button>
+        <button onclick="setFilter('personal')" data-cat="personal" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">📅 Personal</button>
+      </div>
+
+      <!-- Lista de eventos -->
+      <div id="agendaList" class="space-y-3"></div>
+    </section>
+
+    <!-- PESTAÑA 2: CALENDARIO MENSUAL -->
+    <section id="tabCalendar" class="hidden space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-4">
+          <button onclick="changeMonth(-1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">◀</button>
+          <h3 id="calendarMonthTitle" class="text-base font-bold text-white capitalize">Diciembre 2026</h3>
+          <button onclick="changeMonth(1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">▶</button>
+        </div>
+
+        <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-2">
+          <div>L</div><div>M</div><div>X</div><div>J</div><div>V</div><div>S</div><div>D</div>
+        </div>
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+        <!-- Leyenda -->
+        <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap gap-3 text-[11px] text-slate-300">
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-sky-400 inline-block"></i> Vuelo</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-amber-400 inline-block"></i> Estudiando</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-violet-400 inline-block"></i> Simulador</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></i> Libre</span>
+          <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full bg-rose-400 inline-block"></i> Personal</span>
+        </div>
+      </div>
+
+      <div id="selectedDayEvents" class="space-y-2"></div>
+    </section>
+
+    <!-- PESTAÑA 3: COMPARTIR Y AJUSTES -->
+    <section id="tabShare" class="hidden space-y-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <h3 class="text-base font-bold text-white">Código de Sala Familiar</h3>
+        <p class="text-xs text-slate-400">
+          Usa el mismo código en tu móvil y en el de tu hijo para compartir el calendario y estado.
+        </p>
+        <div class="flex gap-2">
+          <input id="roomCodeInput" type="text" value="VUELO-2026" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase font-semibold" />
+          <button onclick="saveRoomCode()" class="bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Guardar</button>
+        </div>
+
+        <button onclick="shareWhatsAppInvite()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow">
+          <span>📲</span> Enviar invitación por WhatsApp
+        </button>
+      </div>
+
+      <!-- Ajustes exclusivos del Piloto -->
+      <div id="pilotSettingsBox" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center gap-2">
+          <span>🔐</span>
+          <h3 class="text-base font-bold text-amber-300">Seguridad Modo Piloto</h3>
+        </div>
+        <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos necesario para desbloquear la edición.</p>
+        <div class="flex gap-2">
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
+          <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl">Cambiar PIN</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Botón Flotante '+' (Solo Piloto) -->
+  <button id="fabAdd" onclick="openEventModal()" class="hidden fixed bottom-20 right-5 z-30 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-3xl font-light shadow-xl flex items-center justify-center">
+    +
+  </button>
+
+  <!-- Barra de Navegación Inferior -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-800">
+    <div class="max-w-lg mx-auto grid grid-cols-3 py-2">
+      <button onclick="switchTab('agenda')" id="navAgenda" class="flex flex-col items-center gap-1 text-sky-400">
+        <span class="text-lg">✈️</span>
+        <span class="text-[11px] font-semibold">Hoy / Agenda</span>
+      </button>
+      <button onclick="switchTab('calendar')" id="navCalendar" class="flex flex-col items-center gap-1 text-slate-400">
+        <span class="text-lg">🗓️</span>
+        <span class="text-[11px] font-semibold">Calendario</span>
+      </button>
+      <button onclick="switchTab('share')" id="navShare" class="flex flex-col items-center gap-1 text-slate-400">
+        <span class="text-lg">🔗</span>
+        <span class="text-[11px] font-semibold">Compartir</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL TECLADO PIN PILOTO -->
+  <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-xs text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl mx-auto">🔒</div>
+      <div>
+        <h3 class="text-lg font-bold text-white">Acceso Modo Piloto</h3>
+        <p class="text-xs text-slate-400 mt-1">Introduce el PIN de 4 dígitos (por defecto: 2026)</p>
+      </div>
+
+      <div id="pinDots" class="flex justify-center gap-3 py-2">
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-700"></span>
+      </div>
+      <p id="pinError" class="hidden text-xs text-rose-400 font-semibold">PIN incorrecto. Inténtalo de nuevo.</p>
+
+      <div class="grid grid-cols-3 gap-2.5 pt-1">
+        <button onclick="pressPin('1')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">1</button>
+        <button onclick="pressPin('2')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">2</button>
+        <button onclick="pressPin('3')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">3</button>
+        <button onclick="pressPin('4')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">4</button>
+        <button onclick="pressPin('5')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">5</button>
+        <button onclick="pressPin('6')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">6</button>
+        <button onclick="pressPin('7')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">7</button>
+        <button onclick="pressPin('8')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">8</button>
+        <button onclick="pressPin('9')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">9</button>
+        <button onclick="closePinModal()" class="py-3 rounded-xl bg-slate-950 text-xs font-semibold text-slate-400">Cancelar</button>
+        <button onclick="pressPin('0')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">0</button>
+        <button onclick="clearPin()" class="py-3 rounded-xl bg-slate-800 text-sm font-bold text-amber-400">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CREAR / EDITAR ACTIVIDAD -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-md space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="eventModalTitle" class="text-lg font-bold text-white">Nueva Actividad</h3>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+      </div>
+
+      <input type="hidden" id="editEventId" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Categoría</label>
+          <select id="eventCategory" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+            <option value="vuelo">✈️ Vuelo</option>
+            <option value="estudiando">📚 Estudiando</option>
+            <option value="simulador">🕹️ Simulador</option>
+            <option value="libre">🟢 Libre / Disponible</option>
+            <option value="personal">📅 Personal</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Título / Ruta (ej. MAD → NCE o Teoría ATPL)</label>
+          <input id="eventTitle" type="text" placeholder="Ej. Vuelo IB3402 MAD - NCE" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Inicio</label>
+            <input id="eventStart" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Fin</label>
+            <input id="eventEnd" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Lugar / Notas (opcional)</label>
+          <input id="eventNotes" type="text" placeholder="Ej. Terminal 4 / En base Madrid" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeEventModal()" class="flex-1 py-3 rounded-xl bg-slate-800 text-slate-300 text-sm font-semibold">Cancelar</button>
+        <button onclick="saveEvent()" class="flex-1 py-3 rounded-xl bg-sky-500 text-white text-sm font-bold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de aviso -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"></div>
+
+  <script>
+    // Registrar Service Worker para instalación PWA en móvil
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    const CATEGORIES = {
+      vuelo: { label: 'Vuelo', icon: '✈️', color: 'text-sky-400', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' },
+      estudiando: { label: 'Estudiando', icon: '📚', color: 'text-amber-400', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', dot: 'bg-amber-400' },
+      simulador: { label: 'Simulador', icon: '🕹️', color: 'text-violet-400', badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40', dot: 'bg-violet-400' },
+      libre: { label: 'Libre / Disponible', icon: '🟢', color: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', dot: 'bg-emerald-400' },
+      personal: { label: 'Personal', icon: '📅', color: 'text-rose-400', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', dot: 'bg-rose-400' }
+    };
+
+    let isPilot = false;
+    let enteredPin = '';
+    let currentFilter = 'all';
+    let currentMonthDate = new Date();
+    let selectedDateStr = new Date().toISOString().slice(0, 10);
+
+    function getRoomCode() {
+      const urlRoom = new URLSearchParams(window.location.search).get('sala');
+      if (urlRoom) {
+        localStorage.setItem('ffn_room', urlRoom.toUpperCase());
+        return urlRoom.toUpperCase();
+      }
+      return localStorage.getItem('ffn_room') || 'VUELO-2026';
+    }
+
+    let roomCode = getRoomCode();
+
+    function storageKey(suffix) {
+      return `ffn_${roomCode}_${suffix}`;
+    }
+
+    function getPilotPin() {
+      return localStorage.getItem(storageKey('pin')) || '2026';
+    }
+
+    function getManualStatus() {
+      return localStorage.getItem(storageKey('manual_status')) || 'auto';
+    }
+
+    function getEvents() {
+      const raw = localStorage.getItem(storageKey('events'));
+      if (raw) return JSON.parse(raw);
+
+      const now = new Date();
+      const plus2h = new Date(now.getTime() + 2 * 3600000);
+      const plus5h = new Date(now.getTime() + 5 * 3600000);
+      const tomorrow = new Date(now.getTime() + 24 * 3600000);
+      const tomorrowEnd = new Date(tomorrow.getTime() + 3 * 3600000);
+
+      const sample = [
+        {
+          id: 'ev-1',
+          category: 'libre',
+          title: 'Libre / Disponible en base',
+          start: new Date(now.getTime() - 3600000).toISOString().slice(0, 16),
+          end: plus2h.toISOString().slice(0, 16),
+          notes: 'Madrid - Disponible para llamadas'
+        },
+        {
+          id: 'ev-2',
+          category: 'estudiando',
+          title: 'Repaso Procedimientos y Meteorología',
+          start: plus2h.toISOString().slice(0, 16),
+          end: plus5h.toISOString().slice(0, 16),
+          notes: 'Sesión de estudio'
+        },
+        {
+          id: 'ev-3',
+          category: 'vuelo',
+          title: 'Vuelo MAD → NCE (Niza)',
+          start: tomorrow.toISOString().slice(0, 16),
+          end: tomorrowEnd.toISOString().slice(0, 16),
+          notes: 'Salida T4'
+        }
+      ];
+      localStorage.setItem(storageKey('events'), JSON.stringify(sample));
+      return sample;
+    }
+
+    function saveEventsList(list) {
+      localStorage.setItem(storageKey('events'), JSON.stringify(list));
+      renderAll();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    // --- MODO PILOTO / FAMILIA ---
+    function requestPilotMode() {
+      if (isPilot) return;
+      enteredPin = '';
+      updatePinDots();
+      document.getElementById('pinError').classList.add('hidden');
+      document.getElementById('pinModal').classList.remove('hidden');
+    }
+
+    function closePinModal() {
+      document.getElementById('pinModal').classList.add('hidden');
+    }
+
+    function pressPin(digit) {
+      if (enteredPin.length >= 4) return;
+      enteredPin += digit;
+      updatePinDots();
+      if (enteredPin.length === 4) {
+        if (enteredPin === getPilotPin()) {
+          isPilot = true;
+          closePinModal();
+          updateRoleUI();
+          showToast('Modo Piloto activado');
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+          setTimeout(() => {
+            enteredPin = '';
+            updatePinDots();
+          }, 500);
+        }
+      }
+    }
+
+    function clearPin() {
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.getElementById('pinDots').children;
+      for (let i = 0; i < 4; i++) {
+        dots[i].className = i < enteredPin.length
+          ? 'w-3.5 h-3.5 rounded-full bg-amber-400 scale-110 transition'
+          : 'w-3.5 h-3.5 rounded-full bg-slate-700 transition';
+      }
+    }
+
+    function switchToFamily() {
+      isPilot = false;
+      updateRoleUI();
+      showToast('Modo Familia (solo lectura)');
+    }
+
+    function updateRoleUI() {
+      const btnFam = document.getElementById('btnModeFamily');
+      const btnPil = document.getElementById('btnModePilot');
+      const lockIcon = document.getElementById('pilotLockIcon');
+
+      if (isPilot) {
+        btnFam.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300';
+        btnPil.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-amber-500 text-slate-950 shadow flex items-center gap-1';
+        lockIcon.textContent = '🔓';
+        document.getElementById('fabAdd').classList.remove('hidden');
+        document.getElementById('btnAddEventTop').classList.remove('hidden');
+        document.getElementById('pilotSettingsBox').classList.remove('hidden');
+      } else {
+        btnFam.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow';
+        btnPil.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
+        lockIcon.textContent = '🔒';
+        document.getElementById('fabAdd').classList.add('hidden');
+        document.getElementById('btnAddEventTop').classList.add('hidden');
+        document.getElementById('pilotSettingsBox').classList.add('hidden');
+      }
+      renderAll();
+    }
+
+    // --- BOTONES RÁPIDOS DE ESTADO ---
+    function setQuickStatus(status) {
+      if (!isPilot) {
+        showToast('Solo el piloto puede cambiar el estado');
+        return;
+      }
+      localStorage.setItem(storageKey('manual_status'), status);
+      renderStatusCard();
+      showToast('Estado actualizado para la familia');
+    }
+
+    function renderStatusCard() {
+      const events = getEvents().sort((a, b) => new Date(a.start) - new Date(b.start));
+      const now = new Date();
+      const manual = getManualStatus();
+
+      const activeEvent = events.find(e => new Date(e.start) <= now && new Date(e.end) >= now);
+      const nextEvent = events.find(e => new Date(e.start) > now);
+
+      let mode = 'available'; // busy | whatsapp | available
+      let title = 'En base / Disponible';
+      let detail = 'Libre ahora.';
+
+      if (manual === 'busy') {
+        mode = 'busy';
+        title = activeEvent ? activeEvent.title : 'Ocupado';
+      } else if (manual === 'whatsapp') {
+        mode = 'whatsapp';
+        title = 'Solo WhatsApp';
+      } else if (manual === 'available') {
+        mode = 'available';
+        title = 'En base / Disponible';
+      } else if (activeEvent) {
+        if (activeEvent.category === 'libre') {
+          mode = 'available';
+          title = 'En base / Disponible';
+        } else if (activeEvent.category === 'personal') {
+          mode = 'whatsapp';
+          title = activeEvent.title;
+        } else {
+          mode = 'busy';
+          title = activeEvent.category === 'estudiando' ? 'Estudiando' : activeEvent.title;
+        }
+      }
+
+      if (activeEvent) {
+        const endStr = new Date(activeEvent.end).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        detail = `En curso: ${activeEvent.title} (hasta las ${endStr}).`;
+      } else if (nextEvent) {
+        const startObj = new Date(nextEvent.start);
+        const dayStr = startObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+        const timeStr = startObj.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        detail = `Libre ahora. Próxima actividad: ${nextEvent.title} el ${dayStr} a las ${timeStr}.`;
+      } else {
+        detail = 'Libre ahora. No hay próximas actividades programadas.';
+      }
+
+      const orb = document.getElementById('mainOrb');
+      const miniDot = document.getElementById('miniDot');
+      const pill = document.getElementById('statusPill');
+      const pillIcon = document.getElementById('pillIcon');
+      const pillText = document.getElementById('pillText');
+
+      if (mode === 'busy') {
+        orb.className = 'w-8 h-8 rounded-full orb-red shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-red-400/50 bg-red-950/75 text-red-200 flex items-center gap-1.5';
+        pillIcon.textContent = '⛔';
+        pillText.textContent = 'No molestar';
+      } else if (mode === 'whatsapp') {
+        orb.className = 'w-8 h-8 rounded-full orb-amber shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-amber-400/50 bg-amber-950/75 text-amber-200 flex items-center gap-1.5';
+        pillIcon.textContent = '💬';
+        pillText.textContent = 'Solo contesto WhatsApp';
+      } else {
+        orb.className = 'w-8 h-8 rounded-full orb-green shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-emerald-400/50 bg-emerald-950/75 text-emerald-300 flex items-center gap-1.5';
+        pillIcon.textContent = '📞';
+        pillText.textContent = 'Disponible para hablar';
+      }
+
+      document.getElementById('mainStatusTitle').textContent = title;
+      document.getElementById('mainStatusDetail').textContent = detail;
+
+      // Resaltar botón activo
+      const bBusy = document.getElementById('quickBtnBusy');
+      const bWa = document.getElementById('quickBtnWhatsapp');
+      const bAv = document.getElementById('quickBtnAvailable');
+      [bBusy, bWa, bAv].forEach(b => b.classList.remove('ring-2', 'ring-white', 'opacity-50'));
+
+      if (!isPilot) {
+        if (mode !== 'busy') bBusy.classList.add('opacity-50');
+        if (mode !== 'whatsapp') bWa.classList.add('opacity-50');
+        if (mode !== 'available') bAv.classList.add('opacity-50');
+      }
+      if (mode === 'busy') bBusy.classList.add('ring-2', 'ring-white');
+      if (mode === 'whatsapp') bWa.classList.add('ring-2', 'ring-white');
+      if (mode === 'available') bAv.classList.add('ring-2', 'ring-white');
+    }
+
+    // --- AGENDA ---
+    function setFilter(cat) {
+      currentFilter = cat;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+        } else {
+          btn.className = 'filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+        }
+      });
+      renderAgenda();
+    }
+
+    function renderAgenda() {
+      const listEl = document.getElementById('agendaList');
+      let events = getEvents().sort((a, b) => new Date(a.start) - new Date(b.start));
+      if (currentFilter !== 'all') {
+        events = events.filter(e => e.category === currentFilter);
+      }
+
+      if (events.length === 0) {
+        listEl.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay actividades en esta categoría.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = events.map(ev => {
+        const cat = CATEGORIES[ev.category] || CATEGORIES.vuelo;
+        const s = new Date(ev.start);
+        const e = new Date(ev.end);
+        const dateLabel = s.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+        const timeLabel = `${s.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} - ${e.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
+
+        const actions = isPilot ? `
+          <div class="flex gap-2 mt-3 pt-2 border-t border-slate-800/80 justify-end">
+            <button onclick="openEventModal('${ev.id}')" class="text-xs text-sky-400 font-semibold px-2 py-1">Editar</button>
+            <button onclick="deleteEvent('${ev.id}')" class="text-xs text-rose-400 font-semibold px-2 py-1">Eliminar</button>
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+            <div class="flex items-start justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cat.badge}">
+                ${cat.icon} ${cat.label}
+              </span>
+              <span class="text-xs text-slate-400 font-medium">${dateLabel} · ${timeLabel}</span>
+            </div>
+            <h4 class="text-base font-bold text-white mt-2">${ev.title}</h4>
+            ${ev.notes ? `<p class="text-xs text-slate-400 mt-1">${ev.notes}</p>` : ''}
+            ${actions}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- CALENDARIO ---
+    function changeMonth(delta) {
+      currentMonthDate.setMonth(currentMonthDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function renderCalendar() {
+      const year = currentMonthDate.getFullYear();
+      const month = currentMonthDate.getMonth();
+      const title = currentMonthDate.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+      document.getElementById('calendarMonthTitle').textContent = title;
+
+      const firstDay = new Date(year, month, 1);
+      let startWeekday = firstDay.getDay() - 1;
+      if (startWeekday < 0) startWeekday = 6;
+
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const events = getEvents();
+      const grid = document.getElementById('calendarGrid');
+      let html = '';
+
+      for (let i = 0; i < startWeekday; i++) {
+        html += `<div class="h-12"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const dayEvents = events.filter(e => e.start.slice(0, 10) === dateStr);
+        const isSelected = dateStr === selectedDateStr;
+
+        const dots = dayEvents.slice(0, 3).map(e => {
+          const c = CATEGORIES[e.category] || CATEGORIES.vuelo;
+          return `<span class="w-1.5 h-1.5 rounded-full ${c.dot}"></span>`;
+        }).join('');
+
+        html += `
+          <button onclick="selectCalendarDay('${dateStr}')" class="h-12 rounded-xl flex flex-col items-center justify-center gap-1 border ${isSelected ? 'bg-sky-500/20 border-sky-400 text-white font-bold' : 'bg-slate-950/60 border-slate-800/80 text-slate-300'}">
+            <span class="text-xs">${day}</span>
+            <div class="flex gap-0.5 h-1.5">${dots}</div>
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+      renderSelectedDayEvents();
+    }
+
+    function selectCalendarDay(dateStr) {
+      selectedDateStr = dateStr;
+      renderCalendar();
+    }
+
+    function renderSelectedDayEvents() {
+      const container = document.getElementById('selectedDayEvents');
+      const dayEvents = getEvents().filter(e => e.start.slice(0, 10) === selectedDateStr);
+      if (dayEvents.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Sin actividades para el ${selectedDateStr}.</p>`;
+        return;
+      }
+      container.innerHTML = dayEvents.map(ev => {
+        const cat = CATEGORIES[ev.category] || CATEGORIES.vuelo;
+        const t1 = new Date(ev.start).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        const t2 = new Date(ev.end).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+            <div>
+              <span class="text-xs font-semibold ${cat.color}">${cat.icon} ${cat.label}</span>
+              <p class="text-sm font-bold text-white">${ev.title}</p>
+            </div>
+            <span class="text-xs text-slate-400">${t1} - ${t2}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- MODAL EVENTOS ---
+    function openEventModal(id = null) {
+      if (!isPilot) return;
+      const modal = document.getElementById('eventModal');
+      if (id) {
+        const ev = getEvents().find(e => e.id === id);
+        if (!ev) return;
+        document.getElementById('eventModalTitle').textContent = 'Editar Actividad';
+        document.getElementById('editEventId').value = ev.id;
+        document.getElementById('eventCategory').value = ev.category;
+        document.getElementById('eventTitle').value = ev.title;
+        document.getElementById('eventStart').value = ev.start;
+        document.getElementById('eventEnd').value = ev.end;
+        document.getElementById('eventNotes').value = ev.notes || '';
+      } else {
+        document.getElementById('eventModalTitle').textContent = 'Nueva Actividad';
+        document.getElementById('editEventId').value = '';
+        document.getElementById('eventCategory').value = 'vuelo';
+        document.getElementById('eventTitle').value = '';
+        const now = new Date();
+        const later = new Date(now.getTime() + 2 * 3600000);
+        document.getElementById('eventStart').value = now.toISOString().slice(0, 16);
+        document.getElementById('eventEnd').value = later.toISOString().slice(0, 16);
+        document.getElementById('eventNotes').value = '';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeEventModal() {
+      document.getElementById('eventModal').classList.add('hidden');
+    }
+
+    function saveEvent() {
+      const id = document.getElementById('editEventId').value;
+      const category = document.getElementById('eventCategory').value;
+      const title = document.getElementById('eventTitle').value.trim();
+      const start = document.getElementById('eventStart').value;
+      const end = document.getElementById('eventEnd').value;
+      const notes = document.getElementById('eventNotes').value.trim();
+
+      if (!title || !start || !end) {
+        showToast('Completa título, inicio y fin');
+        return;
+      }
+
+      let events = getEvents();
+      if (id) {
+        events = events.map(e => e.id === id ? { id, category, title, start, end, notes } : e);
+      } else {
+        events.push({ id: 'ev-' + Date.now(), category, title, start, end, notes });
+      }
+      localStorage.setItem(storageKey('manual_status'), 'auto');
+      saveEventsList(events);
+      closeEventModal();
+      showToast('Actividad guardada');
+    }
+
+    function deleteEvent(id) {
+      if (!isPilot) return;
+      const events = getEvents().filter(e => e.id !== id);
+      saveEventsList(events);
+      showToast('Actividad eliminada');
+    }
+
+    // --- NAVEGACIÓN Y COMPARTIR ---
+    function switchTab(tab) {
+      ['agenda', 'calendar', 'share'].forEach(t => {
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById('nav' + t.charAt(0).toUpperCase() + t.slice(1));
+        navBtn.className = t === tab
+          ? 'flex flex-col items-center gap-1 text-sky-400'
+          : 'flex flex-col items-center gap-1 text-slate-400';
+      });
+      if (tab === 'calendar') renderCalendar();
+    }
+
+    function saveRoomCode() {
+      const val = document.getElementById('roomCodeInput').value.trim().toUpperCase();
+      if (!val) return;
+      roomCode = val;
+      localStorage.setItem('ffn_room', roomCode);
+      document.getElementById('headerRoomCode').textContent = roomCode;
+      renderAll();
+      showToast('Sala cambiada a ' + roomCode);
+    }
+
+    function updatePilotPin() {
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^\d{4}$/.test(val)) {
+        showToast('El PIN debe tener 4 números');
+        return;
+      }
+      localStorage.setItem(storageKey('pin'), val);
+      document.getElementById('newPinInput').value = '';
+      showToast('PIN del piloto actualizado');
+    }
+
+    function shareWhatsAppInvite() {
+      const baseUrl = window.location.href.split('?')[0];
+      const link = `${baseUrl}?sala=${encodeURIComponent(roomCode)}`;
+      const text = `Hola, únete a nuestro calendario en Family Flight-Nice con el código de sala ${roomCode}: ${link}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function renderAll() {
+      document.getElementById('headerRoomCode').textContent = roomCode;
+      document.getElementById('roomCodeInput').value = roomCode;
+      renderStatusCard();
+      renderAgenda();
+      renderCalendar();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
