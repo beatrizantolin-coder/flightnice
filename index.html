@@ -16,14 +16,25 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-    body {
+    html, body {
       background-color: #0b1220;
       color: #f1f5f9;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       margin: 0;
-      padding-bottom: 84px;
+      padding: 0;
+      overflow-x: hidden;
+    }
+    body {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    .safe-header {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+    }
+    .safe-bottom {
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
     }
     .status-card {
       background: linear-gradient(135deg, #0d4b46 0%, #0d2b3e 45%, #091326 100%);
@@ -70,32 +81,43 @@
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Evitar desbordamiento de inputs date/datetime en iOS y Android */
+    input[type="datetime-local"] {
+      min-width: 0;
+      max-width: 100%;
+      width: 100%;
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+    }
   </style>
 </head>
 <body>
 
-  <!-- Cabecera -->
-  <header class="sticky top-0 z-30 bg-[#0b1220]/90 backdrop-blur-md border-b border-slate-800 px-4 py-3">
+  <!-- Cabecera con zona segura superior (Safe Area) -->
+  <header class="sticky top-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-b border-slate-800 px-3 sm:px-4 pb-3 safe-header">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <img src="./icon-192.png" alt="Logo" class="w-9 h-9 rounded-xl shadow-md border border-slate-700" />
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-white leading-tight">Family Flight-Nice</h1>
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
-            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span>Sala: <strong id="headerRoomCode" class="text-sky-400 font-semibold">VUELO-2026</strong></span>
-            <span id="syncLabel" class="text-[10px] text-slate-500">(conectando...)</span>
+      <div class="flex items-center gap-2 min-w-0">
+        <img src="./icon-192.png" alt="Logo" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shadow-md border border-slate-700 shrink-0" />
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight truncate">Family Flight-Nice</h1>
+          <div class="flex items-center gap-1 text-[11px] text-slate-400 truncate">
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span class="truncate">Sala: <strong id="headerRoomCode" class="text-sky-400 font-semibold">VUELO-2026</strong></span>
+            <span id="syncLabel" class="text-[10px] text-slate-500 shrink-0">(en vivo)</span>
           </div>
         </div>
       </div>
 
-      <!-- Selector Familia / Piloto con PIN -->
-      <div class="flex items-center bg-slate-900 p-1 rounded-full border border-slate-700/80">
-        <button id="btnModeFamily" onclick="switchToFamily()" class="px-3 py-1 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow">
-          Familia
+      <!-- Selector Familia / Piloto con PIN compacto para móvil vertical -->
+      <div class="flex items-center bg-slate-900 p-1 rounded-full border border-slate-700/80 shrink-0">
+        <button id="btnModeFamily" onclick="switchToFamily()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1">
+          <i data-lucide="users" class="w-3.5 h-3.5"></i>
+          <span>Familia</span>
         </button>
-        <button id="btnModePilot" onclick="requestPilotMode()" class="px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1">
-          <span id="pilotLockIcon">🔒</span> Piloto
+        <button id="btnModePilot" onclick="requestPilotMode()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1">
+          <span id="pilotLockWrap" class="inline-flex items-center"><i data-lucide="lock" class="w-3.5 h-3.5"></i></span>
+          <span>Piloto</span>
         </button>
       </div>
     </div>
@@ -104,76 +126,95 @@
   <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
 
     <!-- TARJETA PRINCIPAL: ¿CÓMO ESTÁ AHORA? -->
-    <section class="status-card rounded-3xl p-5 relative overflow-hidden">
-      <svg class="absolute -right-6 -top-6 w-44 h-44 text-white/[0.04] pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
-        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
-      </svg>
+    <section class="status-card rounded-3xl p-4 sm:p-5 relative overflow-hidden">
+      <i data-lucide="plane" class="w-36 h-36 text-white/[0.04] absolute -right-4 -top-4 pointer-events-none"></i>
 
       <!-- Fila superior -->
       <div class="flex items-center justify-between gap-2 mb-4 relative z-10">
-        <div class="flex items-center gap-2">
-          <span id="miniDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <span class="text-[11px] font-bold tracking-wider uppercase text-slate-300">¿CÓMO ESTÁ AHORA?</span>
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="miniDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span class="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase text-slate-300 truncate">¿CÓMO ESTÁ AHORA?</span>
         </div>
 
-        <div id="statusPill" class="px-3 py-1 rounded-full text-xs font-semibold border border-emerald-400/50 bg-emerald-950/70 text-emerald-300 flex items-center gap-1.5">
-          <span id="pillIcon">📞</span>
+        <div id="statusPill" class="px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border border-emerald-400/50 bg-emerald-950/70 text-emerald-300 flex items-center gap-1.5 shrink-0">
+          <span id="pillIconWrap" class="inline-flex items-center"><i data-lucide="phone" class="w-3.5 h-3.5"></i></span>
           <span id="pillText">Disponible para hablar</span>
         </div>
       </div>
 
       <!-- Centro -->
       <div class="relative z-10 mb-5">
-        <div class="flex items-center gap-3.5 mb-2">
-          <div id="mainOrb" class="w-8 h-8 rounded-full orb-green shrink-0"></div>
-          <h2 id="mainStatusTitle" class="text-2xl font-extrabold text-white tracking-tight">En base / Disponible</h2>
+        <div class="flex items-center gap-3 mb-2">
+          <div id="mainOrb" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full orb-green shrink-0"></div>
+          <h2 id="mainStatusTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">En base / Disponible</h2>
         </div>
-        <p id="mainStatusDetail" class="text-sm text-slate-300 leading-relaxed">
+        <p id="mainStatusDetail" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
           Sincronizando estado...
         </p>
       </div>
 
       <!-- Parte inferior: 3 Botones rápidos brillantes -->
-      <div class="grid grid-cols-3 gap-2 relative z-10 pt-2 border-t border-white/10">
-        <button id="quickBtnBusy" onclick="setQuickStatus('busy')" class="btn-glossy btn-red rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
-          <span class="bg-white text-red-600 rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black shrink-0">✕</span>
-          <span>OCUPADO</span>
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2 relative z-10 pt-2.5 border-t border-white/10">
+        <button id="quickBtnBusy" onclick="setQuickStatus('busy')" class="btn-glossy btn-red rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <span class="bg-white text-red-600 rounded-full w-4 h-4 flex items-center justify-center shrink-0">
+            <i data-lucide="x" class="w-3 h-3 stroke-[3]"></i>
+          </span>
+          <span class="truncate">OCUPADO</span>
         </button>
 
-        <button id="quickBtnWhatsapp" onclick="setQuickStatus('whatsapp')" class="btn-glossy btn-amber rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
-          <span class="text-sm leading-none shrink-0">💬</span>
+        <button id="quickBtnWhatsapp" onclick="setQuickStatus('whatsapp')" class="btn-glossy btn-amber rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5 shrink-0"></i>
           <span class="truncate">Solo Whatsapp</span>
         </button>
 
-        <button id="quickBtnAvailable" onclick="setQuickStatus('available')" class="btn-glossy btn-green rounded-full py-2.5 px-2 text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
-          <span class="text-sm leading-none shrink-0">📞</span>
-          <span>Disponible</span>
+        <button id="quickBtnAvailable" onclick="setQuickStatus('available')" class="btn-glossy btn-green rounded-full py-2.5 px-1.5 sm:px-2 text-white font-bold text-[10px] sm:text-xs flex items-center justify-center gap-1 shadow-lg">
+          <i data-lucide="phone" class="w-3.5 h-3.5 shrink-0"></i>
+          <span class="truncate">Disponible</span>
         </button>
       </div>
     </section>
 
     <!-- PESTAÑA 1: HOY / AGENDA -->
     <section id="tabAgenda" class="space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Agenda y Próximos Eventos</h3>
-        <div class="flex items-center gap-2">
-          <button onclick="syncFromCloud(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-700" title="Actualizar ahora">
-            🔄 Actualizar
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-sm sm:text-base font-bold text-white truncate">Agenda y Próximos Eventos</h3>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="syncFromCloud(true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold px-2.5 py-1.5 rounded-full border border-slate-700 flex items-center gap-1" title="Actualizar ahora">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Actualizar</span>
           </button>
-          <button id="btnAddEventTop" onclick="openEventModal()" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow">
-            + Añadir
+          <button id="btnAddEventTop" onclick="openEventModal()" class="hidden bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Añadir</span>
           </button>
         </div>
       </div>
 
-      <!-- Filtros por categoría -->
+      <!-- Filtros por categoría con iconos Lucide -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="categoryFilters">
-        <button onclick="setFilter('all')" data-cat="all" class="filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">Todos</button>
-        <button onclick="setFilter('vuelo')" data-cat="vuelo" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">✈️ Vuelo</button>
-        <button onclick="setFilter('estudiando')" data-cat="estudiando" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">📚 Estudiando</button>
-        <button onclick="setFilter('simulador')" data-cat="simulador" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">🕹️ Simulador</button>
-        <button onclick="setFilter('libre')" data-cat="libre" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">🟢 Libre / Disponible</button>
-        <button onclick="setFilter('personal')" data-cat="personal" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">📅 Personal</button>
+        <button onclick="setFilter('all')" data-cat="all" class="filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <span>Todos</span>
+        </button>
+        <button onclick="setFilter('vuelo')" data-cat="vuelo" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="plane" class="w-3.5 h-3.5 text-sky-400"></i>
+          <span>Vuelo</span>
+        </button>
+        <button onclick="setFilter('estudiando')" data-cat="estudiando" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-3.5 h-3.5 text-amber-400"></i>
+          <span>Estudiando</span>
+        </button>
+        <button onclick="setFilter('simulador')" data-cat="simulador" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="gamepad-2" class="w-3.5 h-3.5 text-violet-400"></i>
+          <span>Simulador</span>
+        </button>
+        <button onclick="setFilter('libre')" data-cat="libre" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>Libre / Disponible</span>
+        </button>
+        <button onclick="setFilter('personal')" data-cat="personal" class="filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5">
+          <i data-lucide="calendar" class="w-3.5 h-3.5 text-rose-400"></i>
+          <span>Personal</span>
+        </button>
       </div>
 
       <!-- Lista de eventos -->
@@ -184,9 +225,13 @@
     <section id="tabCalendar" class="hidden space-y-4">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
         <div class="flex items-center justify-between mb-4">
-          <button onclick="changeMonth(-1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">◀</button>
+          <button onclick="changeMonth(-1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
           <h3 id="calendarMonthTitle" class="text-base font-bold text-white capitalize">Diciembre 2026</h3>
-          <button onclick="changeMonth(1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">▶</button>
+          <button onclick="changeMonth(1)" class="p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
         </div>
 
         <div class="grid grid-cols-7 text-center text-[11px] font-semibold text-slate-400 mb-2">
@@ -210,35 +255,40 @@
     <!-- PESTAÑA 3: COMPARTIR Y AJUSTES -->
     <section id="tabShare" class="hidden space-y-4">
       <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-4">
-        <h3 class="text-base font-bold text-white">Código de Sala Familiar</h3>
+        <div class="flex items-center gap-2">
+          <i data-lucide="radio" class="w-4 h-4 text-sky-400"></i>
+          <h3 class="text-base font-bold text-white">Código de Sala Familiar</h3>
+        </div>
         <p class="text-xs text-slate-400">
           Usa exactamente el mismo código en tu móvil y en el de tu hijo para sincronizar vuelos y estado en tiempo real.
         </p>
         <div class="flex gap-2">
-          <input id="roomCodeInput" type="text" value="VUELO-2026" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase font-semibold" />
-          <button onclick="saveRoomCode()" class="bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl">Conectar</button>
+          <input id="roomCodeInput" type="text" value="VUELO-2026" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white uppercase font-semibold" />
+          <button onclick="saveRoomCode()" class="bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-xl shrink-0">Conectar</button>
         </div>
 
         <button onclick="shareWhatsAppInvite()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl flex items-center justify-center gap-2 shadow">
-          <span>📲</span> Enviar enlace directo por WhatsApp
+          <i data-lucide="share-2" class="w-4 h-4"></i>
+          <span>Enviar enlace directo por WhatsApp</span>
         </button>
       </div>
 
       <!-- Ajustes exclusivos del Piloto -->
       <div id="pilotSettingsBox" class="hidden bg-slate-900/90 border border-amber-500/30 rounded-2xl p-4 space-y-3">
         <div class="flex items-center gap-2">
-          <span>🔐</span>
+          <i data-lucide="shield-check" class="w-4 h-4 text-amber-400"></i>
           <h3 class="text-base font-bold text-amber-300">Seguridad Modo Piloto</h3>
         </div>
         <p class="text-xs text-slate-400">Cambia el PIN de 4 dígitos (se sincroniza en la nube para esta sala).</p>
         <div class="flex gap-2">
-          <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
-          <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl">Cambiar PIN</button>
+          <input id="newPinInput" type="password" inputmode="numeric" maxlength="4" placeholder="Nuevo PIN (4 dígitos)" class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white tracking-widest" />
+          <button onclick="updatePilotPin()" class="bg-amber-500 text-slate-950 font-bold text-xs px-4 py-2 rounded-xl shrink-0">Cambiar PIN</button>
         </div>
 
         <div class="pt-2 border-t border-slate-800">
-          <button onclick="resetToAutoSchedule()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300">
-            🔄 Volver estado a Automático (según calendario)
+          <button onclick="resetToAutoSchedule()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-sky-300 flex items-center justify-center gap-1.5">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Volver estado a Automático (según calendario)</span>
           </button>
         </div>
       </div>
@@ -247,23 +297,23 @@
   </main>
 
   <!-- Botón Flotante '+' (Solo Piloto) -->
-  <button id="fabAdd" onclick="openEventModal()" class="hidden fixed bottom-20 right-5 z-30 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white text-3xl font-light shadow-xl flex items-center justify-center">
-    +
+  <button id="fabAdd" onclick="openEventModal()" class="hidden fixed bottom-20 right-5 z-30 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white shadow-xl flex items-center justify-center">
+    <i data-lucide="plus" class="w-7 h-7"></i>
   </button>
 
   <!-- Barra de Navegación Inferior -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-800">
-    <div class="max-w-lg mx-auto grid grid-cols-3 py-2">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#0b1220]/95 backdrop-blur-md border-t border-slate-800 safe-bottom">
+    <div class="max-w-lg mx-auto grid grid-cols-3 pt-2">
       <button onclick="switchTab('agenda')" id="navAgenda" class="flex flex-col items-center gap-1 text-sky-400">
-        <span class="text-lg">✈️</span>
+        <i data-lucide="plane-takeoff" class="w-5 h-5"></i>
         <span class="text-[11px] font-semibold">Hoy / Agenda</span>
       </button>
       <button onclick="switchTab('calendar')" id="navCalendar" class="flex flex-col items-center gap-1 text-slate-400">
-        <span class="text-lg">🗓️</span>
+        <i data-lucide="calendar-days" class="w-5 h-5"></i>
         <span class="text-[11px] font-semibold">Calendario</span>
       </button>
       <button onclick="switchTab('share')" id="navShare" class="flex flex-col items-center gap-1 text-slate-400">
-        <span class="text-lg">🔗</span>
+        <i data-lucide="share-2" class="w-5 h-5"></i>
         <span class="text-[11px] font-semibold">Compartir</span>
       </button>
     </div>
@@ -272,7 +322,9 @@
   <!-- MODAL TECLADO PIN PILOTO -->
   <div id="pinModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-xs text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-2xl mx-auto">🔒</div>
+      <div class="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-400 flex items-center justify-center mx-auto">
+        <i data-lucide="lock" class="w-6 h-6"></i>
+      </div>
       <div>
         <h3 class="text-lg font-bold text-white">Acceso Modo Piloto</h3>
         <p class="text-xs text-slate-400 mt-1">Introduce el PIN de 4 dígitos (por defecto: 2026)</p>
@@ -298,17 +350,21 @@
         <button onclick="pressPin('9')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">9</button>
         <button onclick="closePinModal()" class="py-3 rounded-xl bg-slate-950 text-xs font-semibold text-slate-400">Cancelar</button>
         <button onclick="pressPin('0')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-lg font-bold text-white">0</button>
-        <button onclick="clearPin()" class="py-3 rounded-xl bg-slate-800 text-sm font-bold text-amber-400">⌫</button>
+        <button onclick="clearPin()" class="py-3 rounded-xl bg-slate-800 text-amber-400 flex items-center justify-center">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CREAR / EDITAR ACTIVIDAD -->
-  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-md space-y-4">
+  <!-- MODAL CREAR / EDITAR ACTIVIDAD (Fechas apiladas sin superposición) -->
+  <div id="eventModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl p-5 w-full max-w-md space-y-4 my-auto">
       <div class="flex items-center justify-between">
         <h3 id="eventModalTitle" class="text-lg font-bold text-white">Nueva Actividad</h3>
-        <button onclick="closeEventModal()" class="text-slate-400 hover:text-white text-xl">✕</button>
+        <button onclick="closeEventModal()" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
       </div>
 
       <input type="hidden" id="editEventId" />
@@ -317,27 +373,28 @@
         <div>
           <label class="block text-xs text-slate-400 mb-1">Categoría</label>
           <select id="eventCategory" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
-            <option value="vuelo">✈️ Vuelo</option>
-            <option value="estudiando">📚 Estudiando</option>
-            <option value="simulador">🕹️ Simulador</option>
-            <option value="libre">🟢 Libre / Disponible</option>
-            <option value="personal">📅 Personal</option>
+            <option value="vuelo">Vuelo</option>
+            <option value="estudiando">Estudiando</option>
+            <option value="simulador">Simulador</option>
+            <option value="libre">Libre / Disponible</option>
+            <option value="personal">Personal</option>
           </select>
         </div>
 
         <div>
-          <label class="block text-xs text-slate-400 mb-1">Título / Ruta (ej. MAD → NCE o Teoría ATPL)</label>
+          <label class="block text-xs text-slate-400 mb-1">Título / Ruta (ej. MAD - NCE o Teoría ATPL)</label>
           <input id="eventTitle" type="text" placeholder="Ej. Vuelo IB3402 MAD - NCE" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <!-- Casillas de fecha y hora en filas separadas para evitar cualquier solapamiento en móvil -->
+        <div class="space-y-2.5">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Inicio</label>
-            <input id="eventStart" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+            <label class="block text-xs text-slate-400 mb-1">Fecha y hora de inicio</label>
+            <input id="eventStart" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">Fin</label>
-            <input id="eventEnd" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white" />
+            <label class="block text-xs text-slate-400 mb-1">Fecha y hora de fin</label>
+            <input id="eventEnd" type="datetime-local" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
           </div>
         </div>
 
@@ -355,13 +412,19 @@
   </div>
 
   <!-- Toast de aviso -->
-  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl"></div>
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-600 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap"></div>
 
   <script>
-    // 1. Conexión a Supabase
+    // Conexión a Supabase
     const SUPABASE_URL = "https://yufotbyarzuaicsqqldt.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_qtcjDBZiFDf0bqrVgtscng_reglgd_I";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    function refreshIcons() {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+    }
 
     // Registrar Service Worker PWA
     if ('serviceWorker' in navigator) {
@@ -371,11 +434,11 @@
     }
 
     const CATEGORIES = {
-      vuelo: { label: 'Vuelo', icon: '✈️', color: 'text-sky-400', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' },
-      estudiando: { label: 'Estudiando', icon: '📚', color: 'text-amber-400', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', dot: 'bg-amber-400' },
-      simulador: { label: 'Simulador', icon: '🕹️', color: 'text-violet-400', badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40', dot: 'bg-violet-400' },
-      libre: { label: 'Libre / Disponible', icon: '🟢', color: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', dot: 'bg-emerald-400' },
-      personal: { label: 'Personal', icon: '📅', color: 'text-rose-400', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', dot: 'bg-rose-400' }
+      vuelo: { label: 'Vuelo', lucide: 'plane', color: 'text-sky-400', badge: 'bg-sky-500/20 text-sky-300 border-sky-500/40', dot: 'bg-sky-400' },
+      estudiando: { label: 'Estudiando', lucide: 'book-open', color: 'text-amber-400', badge: 'bg-amber-500/20 text-amber-300 border-amber-500/40', dot: 'bg-amber-400' },
+      simulador: { label: 'Simulador', lucide: 'gamepad-2', color: 'text-violet-400', badge: 'bg-violet-500/20 text-violet-300 border-violet-500/40', dot: 'bg-violet-400' },
+      libre: { label: 'Libre / Disponible', lucide: 'check-circle-2', color: 'text-emerald-400', badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', dot: 'bg-emerald-400' },
+      personal: { label: 'Personal', lucide: 'calendar', color: 'text-rose-400', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', dot: 'bg-rose-400' }
     };
 
     let isPilot = false;
@@ -396,7 +459,6 @@
 
     let roomCode = getRoomCode();
 
-    // Estado en memoria (respaldado en localStorage)
     let roomState = {
       manual_status: localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto',
       pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026'
@@ -414,8 +476,8 @@
       const dot = document.getElementById('syncDot');
       const lbl = document.getElementById('syncLabel');
       dot.className = ok
-        ? 'w-1.5 h-1.5 rounded-full bg-emerald-400'
-        : 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+        ? 'w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0'
+        : 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse shrink-0';
       lbl.textContent = text;
     }
 
@@ -432,7 +494,6 @@
       try {
         setSyncStatus(false, '(sincronizando...)');
 
-        // 1. Leer o inicializar la sala
         const { data: roomData, error: roomErr } = await sb
           .from('flight_rooms')
           .select('*')
@@ -453,7 +514,6 @@
           });
         }
 
-        // 2. Leer eventos de la sala
         const { data: evData, error: evErr } = await sb
           .from('flight_events')
           .select('*')
@@ -479,7 +539,7 @@
         console.error('Error Supabase:', err);
         setSyncStatus(false, '(sin conexión)');
         renderAll();
-        if (showNotification) showToast('No se pudo conectar. Verifica las tablas en Supabase.');
+        if (showNotification) showToast('No se pudo conectar. Revisa Supabase.');
       }
     }
 
@@ -516,7 +576,6 @@
         });
     }
 
-    // Refrescar automáticamente al volver a abrir la app en el móvil
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         syncFromCloud(false);
@@ -530,6 +589,7 @@
       updatePinDots();
       document.getElementById('pinError').classList.add('hidden');
       document.getElementById('pinModal').classList.remove('hidden');
+      refreshIcons();
     }
 
     function closePinModal() {
@@ -579,19 +639,19 @@
     function updateRoleUI() {
       const btnFam = document.getElementById('btnModeFamily');
       const btnPil = document.getElementById('btnModePilot');
-      const lockIcon = document.getElementById('pilotLockIcon');
+      const lockWrap = document.getElementById('pilotLockWrap');
 
       if (isPilot) {
-        btnFam.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300';
-        btnPil.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-amber-500 text-slate-950 shadow flex items-center gap-1';
-        lockIcon.textContent = '🔓';
+        btnFam.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
+        btnPil.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-500 text-slate-950 shadow flex items-center gap-1';
+        lockWrap.innerHTML = '<i data-lucide="unlock" class="w-3.5 h-3.5"></i>';
         document.getElementById('fabAdd').classList.remove('hidden');
         document.getElementById('btnAddEventTop').classList.remove('hidden');
         document.getElementById('pilotSettingsBox').classList.remove('hidden');
       } else {
-        btnFam.className = 'px-3 py-1 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow';
-        btnPil.className = 'px-3 py-1 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
-        lockIcon.textContent = '🔒';
+        btnFam.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1';
+        btnPil.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
+        lockWrap.innerHTML = '<i data-lucide="lock" class="w-3.5 h-3.5"></i>';
         document.getElementById('fabAdd').classList.add('hidden');
         document.getElementById('btnAddEventTop').classList.add('hidden');
         document.getElementById('pilotSettingsBox').classList.add('hidden');
@@ -679,26 +739,26 @@
       const orb = document.getElementById('mainOrb');
       const miniDot = document.getElementById('miniDot');
       const pill = document.getElementById('statusPill');
-      const pillIcon = document.getElementById('pillIcon');
+      const pillIconWrap = document.getElementById('pillIconWrap');
       const pillText = document.getElementById('pillText');
 
       if (mode === 'busy') {
-        orb.className = 'w-8 h-8 rounded-full orb-red shrink-0';
-        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-red-400/50 bg-red-950/75 text-red-200 flex items-center gap-1.5';
-        pillIcon.textContent = '⛔';
+        orb.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full orb-red shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 shrink-0';
+        pill.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border border-red-400/50 bg-red-950/75 text-red-200 flex items-center gap-1.5 shrink-0';
+        pillIconWrap.innerHTML = '<i data-lucide="ban" class="w-3.5 h-3.5"></i>';
         pillText.textContent = 'No molestar';
       } else if (mode === 'whatsapp') {
-        orb.className = 'w-8 h-8 rounded-full orb-amber shrink-0';
-        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-amber-400/50 bg-amber-950/75 text-amber-200 flex items-center gap-1.5';
-        pillIcon.textContent = '💬';
+        orb.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full orb-amber shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+        pill.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border border-amber-400/50 bg-amber-950/75 text-amber-200 flex items-center gap-1.5 shrink-0';
+        pillIconWrap.innerHTML = '<i data-lucide="message-circle" class="w-3.5 h-3.5"></i>';
         pillText.textContent = 'Solo contesto WhatsApp';
       } else {
-        orb.className = 'w-8 h-8 rounded-full orb-green shrink-0';
-        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-semibold border border-emerald-400/50 bg-emerald-950/75 text-emerald-300 flex items-center gap-1.5';
-        pillIcon.textContent = '📞';
+        orb.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-full orb-green shrink-0';
+        miniDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        pill.className = 'px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold border border-emerald-400/50 bg-emerald-950/75 text-emerald-300 flex items-center gap-1.5 shrink-0';
+        pillIconWrap.innerHTML = '<i data-lucide="phone" class="w-3.5 h-3.5"></i>';
         pillText.textContent = 'Disponible para hablar';
       }
 
@@ -718,6 +778,8 @@
       if (mode === 'busy') bBusy.classList.add('ring-2', 'ring-white');
       if (mode === 'whatsapp') bWa.classList.add('ring-2', 'ring-white');
       if (mode === 'available') bAv.classList.add('ring-2', 'ring-white');
+
+      refreshIcons();
     }
 
     // --- AGENDA ---
@@ -725,9 +787,9 @@
       currentFilter = cat;
       document.querySelectorAll('.filter-chip').forEach(btn => {
         if (btn.dataset.cat === cat) {
-          btn.className = 'filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+          btn.className = 'filter-chip active bg-sky-500 text-white px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5';
         } else {
-          btn.className = 'filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0';
+          btn.className = 'filter-chip bg-slate-800 text-slate-300 px-3 py-1.5 rounded-full text-xs font-semibold shrink-0 flex items-center gap-1.5';
         }
       });
       renderAgenda();
@@ -742,6 +804,7 @@
 
       if (events.length === 0) {
         listEl.innerHTML = `<div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-6 text-center text-sm text-slate-400">No hay actividades programadas en esta vista.</div>`;
+        refreshIcons();
         return;
       }
 
@@ -753,17 +816,22 @@
         const timeLabel = `${s.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} - ${e.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`;
 
         const actions = isPilot ? `
-          <div class="flex gap-2 mt-3 pt-2 border-t border-slate-800/80 justify-end">
-            <button onclick="openEventModal('${ev.id}')" class="text-xs text-sky-400 font-semibold px-2 py-1">Editar</button>
-            <button onclick="deleteEvent('${ev.id}')" class="text-xs text-rose-400 font-semibold px-2 py-1">Eliminar</button>
+          <div class="flex gap-3 mt-3 pt-2 border-t border-slate-800/80 justify-end">
+            <button onclick="openEventModal('${ev.id}')" class="text-xs text-sky-400 font-semibold px-2 py-1 flex items-center gap-1">
+              <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Editar
+            </button>
+            <button onclick="deleteEvent('${ev.id}')" class="text-xs text-rose-400 font-semibold px-2 py-1 flex items-center gap-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Eliminar
+            </button>
           </div>
         ` : '';
 
         return `
           <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
             <div class="flex items-start justify-between gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${cat.badge}">
-                ${cat.icon} ${cat.label}
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border inline-flex items-center gap-1.5 ${cat.badge}">
+                <i data-lucide="${cat.lucide}" class="w-3.5 h-3.5"></i>
+                <span>${cat.label}</span>
               </span>
               <span class="text-xs text-slate-400 font-medium">${dateLabel} · ${timeLabel}</span>
             </div>
@@ -773,6 +841,8 @@
           </div>
         `;
       }).join('');
+
+      refreshIcons();
     }
 
     // --- CALENDARIO ---
@@ -830,6 +900,7 @@
       const dayEvents = eventsCache.filter(e => e.start.slice(0, 10) === selectedDateStr);
       if (dayEvents.length === 0) {
         container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">Sin actividades para el ${selectedDateStr}.</p>`;
+        refreshIcons();
         return;
       }
       container.innerHTML = dayEvents.map(ev => {
@@ -839,13 +910,16 @@
         return `
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
             <div>
-              <span class="text-xs font-semibold ${cat.color}">${cat.icon} ${cat.label}</span>
-              <p class="text-sm font-bold text-white">${ev.title}</p>
+              <span class="text-xs font-semibold inline-flex items-center gap-1 ${cat.color}">
+                <i data-lucide="${cat.lucide}" class="w-3.5 h-3.5"></i> ${cat.label}
+              </span>
+              <p class="text-sm font-bold text-white mt-0.5">${ev.title}</p>
             </div>
             <span class="text-xs text-slate-400">${t1} - ${t2}</span>
           </div>
         `;
       }).join('');
+      refreshIcons();
     }
 
     // --- MODAL EVENTOS ---
@@ -876,6 +950,7 @@
         document.getElementById('eventNotes').value = '';
       }
       modal.classList.remove('hidden');
+      refreshIcons();
     }
 
     function closeEventModal() {
@@ -954,6 +1029,7 @@
           : 'flex flex-col items-center gap-1 text-slate-400';
       });
       if (tab === 'calendar') renderCalendar();
+      refreshIcons();
     }
 
     async function saveRoomCode() {
@@ -1003,9 +1079,9 @@
       renderStatusCard();
       renderAgenda();
       renderCalendar();
+      refreshIcons();
     }
 
-    // Arranque inicial
     renderAll();
     subscribeRealtime();
     syncFromCloud(false);
