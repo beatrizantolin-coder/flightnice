@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flightnice-v4-status-note';
+const CACHE_NAME = 'flightnice-v7-instant-pilot';
 const ASSETS = [
   './manifest.json',
   './icon-192.png',

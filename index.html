@@ -79,6 +79,13 @@
       background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
       border: 1px solid #86efac;
     }
+    @keyframes pulseBell {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .urgent-fab {
+      animation: pulseBell 2.2s infinite ease-in-out;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     input[type="datetime-local"] {
@@ -108,7 +115,7 @@
         </div>
       </div>
 
-      <!-- Selector Familia / Piloto con PIN -->
+      <!-- Selector Familia / Piloto con sesión persistente por dispositivo -->
       <div class="flex items-center bg-slate-900 p-1 rounded-full border border-slate-700/80 shrink-0">
         <button id="btnModeFamily" onclick="switchToFamily()" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1">
           <i data-lucide="users" class="w-3.5 h-3.5"></i>
@@ -148,7 +155,6 @@
           <h2 id="mainStatusTitle" class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Disponible</h2>
         </div>
 
-        <!-- Siempre en 2 líneas claras -->
         <div class="space-y-1 text-xs sm:text-sm text-slate-200 leading-snug">
           <p id="statusLine1" class="truncate">Libre ahora.</p>
           <p id="statusLine2" class="text-slate-300 truncate">Sin actividades próximas programadas.</p>
@@ -299,8 +305,14 @@
   </main>
 
   <!-- Botón Flotante '+' (Solo Piloto) -->
-  <button id="fabAdd" onclick="openEventModal()" class="hidden fixed bottom-20 right-5 z-30 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white shadow-xl flex items-center justify-center">
+  <button id="fabAdd" onclick="openEventModal()" class="hidden fixed right-5 z-30 w-14 h-14 rounded-full bg-sky-500 hover:bg-sky-400 text-white shadow-xl flex items-center justify-center" style="bottom: calc(80px + env(safe-area-inset-bottom, 0px));">
     <i data-lucide="plus" class="w-7 h-7"></i>
+  </button>
+
+  <!-- Botón Flotante 'Urgente' (Solo Familia) -->
+  <button id="fabUrgent" onclick="triggerUrgentAlert()" class="urgent-fab fixed right-5 z-30 h-14 px-4 rounded-full bg-red-600 hover:bg-red-500 active:scale-95 text-white shadow-xl shadow-red-950/80 border border-red-300/60 flex items-center justify-center gap-2" style="bottom: calc(80px + env(safe-area-inset-bottom, 0px));" title="Avisar de contacto urgente">
+    <i data-lucide="bell" class="w-5 h-5 fill-white text-white shrink-0"></i>
+    <span class="text-xs font-extrabold tracking-wide uppercase">Urgente</span>
   </button>
 
   <!-- Barra de Navegación Inferior -->
@@ -320,6 +332,26 @@
       </button>
     </div>
   </nav>
+
+  <!-- MODAL AVISO URGENTE PARA EL PILOTO -->
+  <div id="urgentAlertModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-red-500/40 rounded-3xl p-6 w-full max-w-xs text-center space-y-5 shadow-2xl">
+      <div class="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-red-600/50 ring-4 ring-red-500/25">
+        <i data-lucide="bell" class="w-8 h-8 fill-white text-white"></i>
+      </div>
+
+      <div class="space-y-2">
+        <h3 class="text-lg font-extrabold text-white">Aviso Urgente</h3>
+        <p class="text-sm text-slate-200 leading-relaxed">
+          Alguien necesita contactar urgente contigo. Por favor mira tu whats app lo antes que puedas.
+        </p>
+      </div>
+
+      <button id="btnAcknowledgeUrgent" onclick="acknowledgeUrgentAlert()" class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-500 active:scale-95 text-white text-sm font-bold shadow-lg transition">
+        Acertar
+      </button>
+    </div>
+  </div>
 
   <!-- MODAL DESCRIPCIÓN DE ESTADO DEL PILOTO -->
   <div id="statusNoteModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -463,14 +495,6 @@
       personal: { label: 'Personal', lucide: 'calendar', color: 'text-rose-400', badge: 'bg-rose-500/20 text-rose-300 border-rose-500/40', dot: 'bg-rose-400' }
     };
 
-    let isPilot = false;
-    let enteredPin = '';
-    let pendingStatusMode = null;
-    let currentFilter = 'all';
-    let currentMonthDate = new Date();
-    let selectedDateStr = new Date().toISOString().slice(0, 10);
-    let realtimeChannel = null;
-
     function getRoomCode() {
       const urlRoom = new URLSearchParams(window.location.search).get('sala');
       if (urlRoom) {
@@ -482,10 +506,30 @@
 
     let roomCode = getRoomCode();
 
+    // Sesión persistente por dispositivo ('pilot' | 'family')
+    // Si el dispositivo inició sesión como piloto, entra directo sin volver a pedir PIN.
+    // Solo pide PIN si está en Modo Familia (o tras salir de Piloto a Familia) y pulsa Piloto.
+    function getSavedRole(code) {
+      return localStorage.getItem(`ffn_${code}_role`) === 'pilot';
+    }
+
+    function saveRole(code, pilotFlag) {
+      localStorage.setItem(`ffn_${code}_role`, pilotFlag ? 'pilot' : 'family');
+    }
+
+    let isPilot = getSavedRole(roomCode);
+    let enteredPin = '';
+    let pendingStatusMode = null;
+    let currentFilter = 'all';
+    let currentMonthDate = new Date();
+    let selectedDateStr = new Date().toISOString().slice(0, 10);
+    let realtimeChannel = null;
+
     let roomState = {
       manual_status: localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto',
       status_note: localStorage.getItem(`ffn_${roomCode}_status_note`) || '',
-      pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026'
+      pilot_pin: localStorage.getItem(`ffn_${roomCode}_pin`) || '2026',
+      urgent_alert: localStorage.getItem(`ffn_${roomCode}_urgent_alert`) === 'true'
     };
 
     let eventsCache = JSON.parse(localStorage.getItem(`ffn_${roomCode}_events`) || '[]');
@@ -494,6 +538,7 @@
       localStorage.setItem(`ffn_${roomCode}_manual_status`, roomState.manual_status);
       localStorage.setItem(`ffn_${roomCode}_status_note`, roomState.status_note || '');
       localStorage.setItem(`ffn_${roomCode}_pin`, roomState.pilot_pin);
+      localStorage.setItem(`ffn_${roomCode}_urgent_alert`, roomState.urgent_alert ? 'true' : 'false');
       localStorage.setItem(`ffn_${roomCode}_events`, JSON.stringify(eventsCache));
     }
 
@@ -514,6 +559,49 @@
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
+    // --- AVISO URGENTE FAMILIA -> PILOTO ---
+    async function triggerUrgentAlert() {
+      if (isPilot) return;
+      roomState.urgent_alert = true;
+      saveLocalCache();
+      showToast('Aviso urgente enviado al piloto');
+
+      const { error } = await sb.from('flight_rooms').upsert({
+        room_code: roomCode,
+        manual_status: roomState.manual_status,
+        pilot_pin: roomState.pilot_pin,
+        urgent_alert: true,
+        updated_at: new Date().toISOString()
+      });
+
+      if (error && !String(error.message || '').includes('urgent_alert')) {
+        showToast('Aviso guardado; revisa la conexión');
+      }
+    }
+
+    function checkAndShowUrgentModal() {
+      if (isPilot && roomState.urgent_alert) {
+        document.getElementById('urgentAlertModal').classList.remove('hidden');
+        refreshIcons();
+      } else {
+        document.getElementById('urgentAlertModal').classList.add('hidden');
+      }
+    }
+
+    async function acknowledgeUrgentAlert() {
+      roomState.urgent_alert = false;
+      saveLocalCache();
+      document.getElementById('urgentAlertModal').classList.add('hidden');
+
+      await sb.from('flight_rooms').upsert({
+        room_code: roomCode,
+        manual_status: roomState.manual_status,
+        pilot_pin: roomState.pilot_pin,
+        urgent_alert: false,
+        updated_at: new Date().toISOString()
+      });
+    }
+
     // --- SINCRONIZACIÓN CON SUPABASE ---
     async function syncFromCloud(showNotification = false) {
       try {
@@ -532,6 +620,9 @@
           roomState.pilot_pin = roomData.pilot_pin || '2026';
           if (typeof roomData.status_note === 'string') {
             roomState.status_note = roomData.status_note;
+          }
+          if (typeof roomData.urgent_alert === 'boolean') {
+            roomState.urgent_alert = roomData.urgent_alert;
           }
         } else {
           await sb.from('flight_rooms').upsert({
@@ -561,12 +652,14 @@
 
         saveLocalCache();
         renderAll();
+        checkAndShowUrgentModal();
         setSyncStatus(true, '(en vivo)');
         if (showNotification) showToast('Datos actualizados desde la nube');
       } catch (err) {
         console.error('Error Supabase:', err);
         setSyncStatus(false, '(sin conexión)');
         renderAll();
+        checkAndShowUrgentModal();
         if (showNotification) showToast('No se pudo conectar. Revisa Supabase.');
       }
     }
@@ -588,8 +681,12 @@
               if (typeof payload.new.status_note === 'string') {
                 roomState.status_note = payload.new.status_note;
               }
+              if (typeof payload.new.urgent_alert === 'boolean') {
+                roomState.urgent_alert = payload.new.urgent_alert;
+              }
               saveLocalCache();
               renderStatusCard();
+              checkAndShowUrgentModal();
             }
           }
         )
@@ -613,9 +710,12 @@
       }
     });
 
-    // --- MODO PILOTO / FAMILIA ---
+    // --- MODO PILOTO / FAMILIA CON PERSISTENCIA ---
     function requestPilotMode() {
-      if (isPilot) return;
+      if (isPilot) {
+        showToast('Ya estás en Modo Piloto');
+        return;
+      }
       enteredPin = '';
       updatePinDots();
       document.getElementById('pinError').classList.add('hidden');
@@ -634,9 +734,11 @@
       if (enteredPin.length === 4) {
         if (enteredPin === roomState.pilot_pin) {
           isPilot = true;
+          saveRole(roomCode, true);
           closePinModal();
           updateRoleUI();
-          showToast('Modo Piloto activado');
+          checkAndShowUrgentModal();
+          showToast('Sesión iniciada como Piloto');
         } else {
           document.getElementById('pinError').classList.remove('hidden');
           setTimeout(() => {
@@ -662,31 +764,43 @@
     }
 
     function switchToFamily() {
+      if (!isPilot) return;
       isPilot = false;
+      saveRole(roomCode, false);
+      document.getElementById('urgentAlertModal').classList.add('hidden');
       updateRoleUI();
-      showToast('Modo Familia (solo lectura)');
+      showToast('Modo Familia activado');
     }
 
-    function updateRoleUI() {
+    function applyRoleButtonsOnly() {
       const btnFam = document.getElementById('btnModeFamily');
       const btnPil = document.getElementById('btnModePilot');
       const lockWrap = document.getElementById('pilotLockWrap');
+      const fabAdd = document.getElementById('fabAdd');
+      const fabUrgent = document.getElementById('fabUrgent');
 
       if (isPilot) {
         btnFam.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
         btnPil.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-amber-500 text-slate-950 shadow flex items-center gap-1';
         lockWrap.innerHTML = '<i data-lucide="unlock" class="w-3.5 h-3.5"></i>';
-        document.getElementById('fabAdd').classList.remove('hidden');
+        fabAdd.classList.remove('hidden');
+        fabUrgent.classList.add('hidden');
         document.getElementById('btnAddEventTop').classList.remove('hidden');
         document.getElementById('pilotSettingsBox').classList.remove('hidden');
       } else {
         btnFam.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition bg-sky-500 text-white shadow flex items-center gap-1';
         btnPil.className = 'px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold transition text-slate-300 flex items-center gap-1';
         lockWrap.innerHTML = '<i data-lucide="lock" class="w-3.5 h-3.5"></i>';
-        document.getElementById('fabAdd').classList.add('hidden');
+        fabAdd.classList.add('hidden');
+        fabUrgent.classList.remove('hidden');
         document.getElementById('btnAddEventTop').classList.add('hidden');
         document.getElementById('pilotSettingsBox').classList.add('hidden');
       }
+      refreshIcons();
+    }
+
+    function updateRoleUI() {
+      applyRoleButtonsOnly();
       renderAll();
     }
 
@@ -737,7 +851,6 @@
 
       let { error } = await sb.from('flight_rooms').upsert({ ...payload, status_note: note });
       if (error && String(error.message || '').includes('status_note')) {
-        // Si la columna status_note aún no existe en la tabla, guardar el resto sin fallar
         const fallback = await sb.from('flight_rooms').upsert(payload);
         error = fallback.error;
       }
@@ -1106,11 +1219,14 @@
       if (!val) return;
       roomCode = val;
       localStorage.setItem('ffn_room', roomCode);
+      isPilot = getSavedRole(roomCode);
       roomState.manual_status = localStorage.getItem(`ffn_${roomCode}_manual_status`) || 'auto';
       roomState.status_note = localStorage.getItem(`ffn_${roomCode}_status_note`) || '';
       roomState.pilot_pin = localStorage.getItem(`ffn_${roomCode}_pin`) || '2026';
+      roomState.urgent_alert = localStorage.getItem(`ffn_${roomCode}_urgent_alert`) === 'true';
       eventsCache = JSON.parse(localStorage.getItem(`ffn_${roomCode}_events`) || '[]');
       document.getElementById('headerRoomCode').textContent = roomCode;
+      applyRoleButtonsOnly();
       subscribeRealtime();
       await syncFromCloud(true);
     }
@@ -1149,13 +1265,16 @@
     function renderAll() {
       document.getElementById('headerRoomCode').textContent = roomCode;
       document.getElementById('roomCodeInput').value = roomCode;
+      applyRoleButtonsOnly();
       renderStatusCard();
       renderAgenda();
       renderCalendar();
       refreshIcons();
     }
 
+    // Arranque: entra directo según el rol guardado en este teléfono y muestra el aviso urgente si aplica
     renderAll();
+    checkAndShowUrgentModal();
     subscribeRealtime();
     syncFromCloud(false);
   </script>
